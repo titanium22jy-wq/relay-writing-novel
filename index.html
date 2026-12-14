@@ -67,6 +67,11 @@
   .book p{font-size:16px;line-height:1.95;margin:0 0 14px;white-space:pre-wrap;word-break:break-word;text-indent:.6em}
   .book .credit{font:13px/1.7 var(--sans);color:#8a7a62;border-top:1px solid #e6d9bf;margin-top:22px;padding-top:12px}
   .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .heart{color:#e0466b;font-weight:700}
+  .vote{display:flex;align-items:center;justify-content:center;gap:4px;margin:14px auto 0;border:1px solid #f3c2cf;background:#fff;color:#e0466b;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700}
+  .vote.on{background:#e0466b;border-color:#e0466b;color:#fff}
+  .vote:disabled{opacity:.6}
+  .vhint{text-align:center;font-size:12px;color:var(--sub)}
 
   footer{text-align:center;padding:14px;font-size:12px;color:var(--faint)}
   footer button{border:0;background:none;color:var(--faint);text-decoration:underline;font-size:12px}
@@ -113,6 +118,8 @@ function friendly(msg){
   if (/row-level security/i.test(msg)) return "완결된 소설이라 더 이어 쓸 수 없어요.";
   if (/check constraint/i.test(msg)) return "닉네임(20자)이나 글자 수(" + MAX + "자)를 확인해 주세요.";
   if (/관리자 암호/.test(msg)) return "관리자 암호가 맞지 않아요.";
+  if (/완결된 소설만 추천/.test(msg)) return "완결된 소설만 추천할 수 있어요.";
+  if (/toggle_vote|my_votes/.test(msg)) return "추천 기능이 아직 준비되지 않았어요. 3번 SQL을 먼저 실행해 주세요.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "연결이 안 돼요. 인터넷 연결이나 config.js 설정을 확인해 주세요.";
   if (/Invalid API key|JWT|apikey/i.test(msg)) return "config.js 의 키(SUPABASE_KEY)가 맞지 않아요.";
   if (/relation .* does not exist|Could not find/i.test(msg)) return "저장소가 아직 준비되지 않았어요. 설정 안내서의 SQL 단계를 먼저 해 주세요.";
@@ -139,7 +146,7 @@ function remoteApi(){
   const rpc = (fn, args) => req("rpc/" + fn, {method:"POST", body: JSON.stringify(args)});
   return {
     async listStories(){
-      const rows = await req("stories?select=id,title,status,created_at,done_at,pieces(count)&order=id.desc");
+      const rows = await req("stories?select=*,pieces(count)&order=id.desc");
       return rows.map(s => Object.assign(s, {count: (s.pieces && s.pieces[0] && s.pieces[0].count) || 0}));
     },
     async getStory(id){ const r = await req("stories?select=*&id=eq." + Number(id)); return r[0] || null; },
@@ -152,7 +159,12 @@ function remoteApi(){
     createStory(pw, title, nick, body){ return rpc("admin_create_story", {pw, p_title:title, p_nickname:nick, p_body:body}); },
     setStatus(pw, sid, st){ return rpc("admin_set_status", {pw, p_story:Number(sid), p_status:st}); },
     deletePiece(pw, pid){ return rpc("admin_delete_piece", {pw, p_piece:Number(pid)}); },
-    deleteStory(pw, sid){ return rpc("admin_delete_story", {pw, p_story:Number(sid)}); }
+    deleteStory(pw, sid){ return rpc("admin_delete_story", {pw, p_story:Number(sid)}); },
+    toggleVote(sid, voter){ return rpc("toggle_vote", {p_story:Number(sid), p_voter:voter}); },
+    async myVotes(voter){
+      const r = await rpc("my_votes", {p_voter:voter}) || [];
+      return r.map(x => Number(x && typeof x === "object" ? Object.values(x)[0] : x));
+    }
   };
 }
 
@@ -198,12 +210,33 @@ function demoApi(){
     },
     async setStatus(pw, sid, st){ guard(pw); const d = load(); const s = d.stories.find(x => x.id === Number(sid)); if (s){ s.status = st; s.done_at = st === "done" ? now() : null; } save(d); return wait(null); },
     async deletePiece(pw, pid){ guard(pw); const d = load(); d.pieces = d.pieces.filter(p => p.id !== Number(pid)); save(d); return wait(null); },
-    async deleteStory(pw, sid){ guard(pw); const d = load(); d.stories = d.stories.filter(s => s.id !== Number(sid)); d.pieces = d.pieces.filter(p => p.story_id !== Number(sid)); save(d); return wait(null); }
+    async deleteStory(pw, sid){ guard(pw); const d = load(); d.stories = d.stories.filter(s => s.id !== Number(sid)); d.pieces = d.pieces.filter(p => p.story_id !== Number(sid)); d.votes = (d.votes||[]).filter(v => v.story_id !== Number(sid)); save(d); return wait(null); },
+    async toggleVote(sid, voter){
+      const d = load(); d.votes = d.votes || [];
+      const s = d.stories.find(x => x.id === Number(sid));
+      if (!s) throw new Error("없는 소설이에요.");
+      if (s.status !== "done") throw new Error(friendly("완결된 소설만 추천"));
+      const i = d.votes.findIndex(v => v.story_id === s.id && v.voter === voter);
+      if (i >= 0) d.votes.splice(i, 1); else d.votes.push({story_id: s.id, voter});
+      s.vote_count = d.votes.filter(v => v.story_id === s.id).length;
+      save(d); return wait({voted: i < 0, count: s.vote_count});
+    },
+    async myVotes(voter){ return wait((load().votes||[]).filter(v => v.voter === voter).map(v => v.story_id)); }
   };
 }
 
 const api = DEMO ? demoApi() : remoteApi();
 if (DEMO) document.getElementById("demo").hidden = false;
+
+/* 이 기기를 구분하는 임의 번호 (추천 중복 막기용, 개인정보 아님) */
+function voterId(){
+  let v = store.get("relay_voter");
+  if (!v || v.length < 16){
+    v = (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""));
+    store.set("relay_voter", v);
+  }
+  return v;
+}
 
 /* ---------- 화면 도우미 ---------- */
 function el(tag, attrs, ...kids){
@@ -339,7 +372,9 @@ async function renderList(tab){
   }
   $("main").replaceChildren(...list.map(s => el("button", {class:"scard", onclick: () => location.hash = (s.status==="done" ? "#/read/" : "#/s/") + s.id},
     el("b", null, s.title),
-    el("span", null, s.count + "개 문단 · " + (s.status === "done" ? "완결 " + fmtDate(s.done_at) : "시작 " + fmtDate(s.created_at))))));
+    el("span", null,
+      s.status === "done" ? el("span", {class:"heart"}, "♥ " + (s.vote_count || 0) + " · ") : null,
+      s.count + "개 문단 · " + (s.status === "done" ? "완결 " + fmtDate(s.done_at) : "시작 " + fmtDate(s.created_at))))));
 }
 
 function pieceView(p, idx){
@@ -452,12 +487,38 @@ async function renderBook(id){
       el("div", {class:"bm"}, (story.status === "done" ? "완결 " + fmtDate(story.done_at) : "진행 중") + " · " + pieces.length + "개 문단"),
       ...pieces.map(p => el("p", null, p.body)),
       el("div", {class:"credit"}, "함께 쓴 사람 · " + (names.join(", ") || "없음"))),
+    story.status === "done" ? voteBox(story) : null,
     el("div", {class:"row"},
       el("button", {class:"gbtn", onclick: async () => {
         try { await navigator.clipboard.writeText(text); toast("전체 글을 복사했어요."); }
         catch(e){ toast("복사가 막혀 있어요. 글을 길게 눌러 직접 복사해 주세요."); }
       }}, "전체 글 복사"),
       el("button", {class:"gbtn", onclick: () => location.hash = "#/s/" + story.id}, "누가 썼는지 보기")));
+}
+
+function voteBox(story){
+  let voted = false, count = story.vote_count || 0, busy = false;
+  const btn = el("button", {class:"vote", disabled:true});
+  const draw = () => {
+    btn.classList.toggle("on", voted);
+    btn.textContent = (voted ? "♥ " : "♡ ") + count;
+    btn.setAttribute("aria-label", (voted ? "추천 취소, 추천 " : "추천하기, 추천 ") + count);
+    btn.title = voted ? "다시 누르면 취소" : "추천하기";
+    btn.disabled = busy;
+  };
+  btn.addEventListener("click", async () => {
+    if (busy) return; busy = true; draw();
+    try { const r = await api.toggleVote(story.id, voterId()); voted = !!r.voted; count = Number(r.count) || 0; toast(voted ? "추천했어요!" : "추천을 취소했어요."); }
+    catch(e){ toast(e.message); }
+    finally { busy = false; draw(); }
+  });
+  draw(); btn.disabled = true;
+  api.myVotes(voterId())
+    .then(ids => { voted = ids.includes(Number(story.id)); })
+    .catch(() => {})
+    .finally(() => { busy = false; draw(); });
+  busy = true;
+  return btn;
 }
 
 window.addEventListener("hashchange", render);
