@@ -1046,7 +1046,11 @@ async function renderBook(id, my){
         catch(e){ toast("복사가 막혀 있어요. 글을 길게 눌러 직접 복사해 주세요."); }
       }}, "전체 글 복사"),
       el("button", {class:"gbtn", onclick: () => location.hash = "#/s/" + story.id}, admin.on ? "문단 고치기" : "누가 썼는지 보기"),
-      admin.on ? el("button", {class:"gbtn", onclick: () => editTitle(story)}, "제목 고치기") : null));
+      admin.on ? el("button", {class:"gbtn", onclick: () => editTitle(story)}, "제목 고치기") : null,
+      admin.on ? el("button", {class:"gbtn", style:"color:var(--danger);border-color:#f0c9c9", onclick: async () => {
+        if (!(await confirmBox("이 소설을 지울까요?", "“" + story.title + "”의 문단 " + pieces.length + "개, 표지 그림, 추천이 모두 지워지고 되살릴 수 없어요.\n남기고 싶으면 먼저 '전체 글 복사'를 해 두세요.", "지우기"))) return;
+        if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/done"; }
+      }}, "소설 지우기") : null));
   const size = () => Math.min(280, window.innerWidth * .76);
   paintCover(cover, story, strokes, size());
 }
