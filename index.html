@@ -5,16 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>릴레이 소설</title>
 <script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@400;900&family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Nanum+Pen+Script&family=Gaegu:wght@700&family=Yeon+Sung&family=Gugi&display=swap">
 <style>
   :root{
     --bg:#f4f6fb; --card:#fff; --ink:#1d2433; --sub:#7a8296; --faint:#b0b6c6;
-    --line:#e3e7f0; --accent:#4a5bdc; --accent-soft:#eef0ff; --danger:#d64545;
+    --line:#e3e7f0; --accent:#4a5bdc; --accent-soft:#eef0ff; --danger:#d64545; --hot:#e0466b;
+    --dark:#2a2e3d;
     --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Batang",serif;
     --sans:"Pretendard","Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   }
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
-  button{font:inherit;cursor:pointer}
+  button,select,input{font:inherit}
+  button{cursor:pointer}
   .wrap{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
   header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:14px 16px 12px}
   .hrow{display:flex;align-items:center;gap:8px}
@@ -30,20 +35,36 @@
   main{flex:1;padding:14px 12px 20px}
   .empty{text-align:center;color:var(--sub);padding:50px 10px;font-size:14px;line-height:1.7}
 
+  /* 큰 타이머 띠 */
+  .banner{display:flex;align-items:center;gap:12px;background:var(--accent);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:4}
+  .banner b{font-size:30px;font-variant-numeric:tabular-nums;letter-spacing:.5px;min-width:86px}
+  .banner span{font-size:12px;opacity:.9;flex:1;line-height:1.5}
+  .banner.hot{background:var(--hot)}
+  .banner.wait{background:#6b7387}
+  .banner.draw{background:#e07a1f}
+  .banner.draw.hot{background:var(--hot)}
+
   /* 목록 */
-  .scard{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);color:var(--ink)}
+  .scard{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);color:var(--ink)}
+  .scard canvas{width:54px;height:72px;border-radius:2px 5px 5px 2px;box-shadow:0 2px 5px rgba(0,0,0,.2);flex:none;background:#eef0f8}
+  .scard .tx{flex:1;min-width:0}
   .scard b{font-size:16px;display:block;margin-bottom:4px}
   .scard span{font-size:12px;color:var(--sub)}
+  .stag{display:inline-block;font-size:11px;border-radius:8px;padding:2px 7px;margin-right:4px;background:#eef0f8;color:#4a5170}
+  .stag.open{background:var(--accent-soft);color:var(--accent)}
+  .stag.draw{background:#fff1e6;color:#e07a1f}
 
-  /* 이어쓰기 피드 (B 말풍선 + A 표시) */
+  /* 이어쓰기 피드 */
   .piece{margin-bottom:16px}
   .bub{background:var(--card);border-radius:4px 16px 16px 16px;padding:12px 14px;font-size:15px;line-height:1.7;box-shadow:0 1px 2px rgba(0,0,0,.06);white-space:pre-wrap;word-break:break-word}
-  .by{font-size:12px;color:var(--sub);text-align:right;margin-top:5px;display:flex;justify-content:flex-end;align-items:center;gap:8px}
+  .by{font-size:12px;color:var(--sub);text-align:right;margin-top:5px;display:flex;justify-content:flex-end;align-items:center;gap:6px}
+  .by .ed{border:1px solid #d5daea;background:#fff;color:var(--accent);font-size:11px;border-radius:10px;padding:2px 8px}
   .by .del{border:1px solid #f0c9c9;background:#fff;color:var(--danger);font-size:11px;border-radius:10px;padding:2px 8px}
   .turn{text-align:center;font-size:12px;color:var(--accent);margin:8px 0 4px}
   .adminbar{display:flex;gap:6px;flex-wrap:wrap;background:#1d2433;color:#fff;border-radius:12px;padding:10px 12px;margin-bottom:14px;align-items:center;font-size:13px}
-  .adminbar span{flex:1;min-width:100px}
-  .abtn{border:0;border-radius:8px;padding:7px 12px;font-size:13px;background:#fff;color:var(--ink)}
+  .adminbar span{flex:1;min-width:90px}
+  .abtn{border:0;border-radius:8px;padding:7px 11px;font-size:13px;background:#fff;color:var(--ink)}
+  .abtn.go{background:#ffd34d}
   .abtn.red{background:var(--danger);color:#fff}
   .donebox{background:var(--card);border-radius:14px;padding:16px;text-align:center;font-size:14px;color:var(--sub);margin-top:6px}
   .pbtn{border:0;border-radius:10px;padding:11px 18px;background:var(--accent);color:#fff;font-size:15px}
@@ -52,7 +73,7 @@
   /* 쓰기 칸 */
   .compose{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
   .nick{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--accent);margin-bottom:6px}
-  .nick input{border:0;background:var(--accent-soft);color:var(--accent);font:inherit;font-weight:700;border-radius:10px;padding:5px 10px;width:150px}
+  .nick input{border:0;background:var(--accent-soft);color:var(--accent);font-weight:700;border-radius:10px;padding:5px 10px;width:150px}
   .box{display:flex;gap:8px;align-items:flex-end}
   .box textarea{flex:1;border:0;background:var(--bg);border-radius:18px;padding:11px 14px;font:15px/1.6 var(--sans);resize:none;max-height:180px;min-height:46px;color:var(--ink)}
   .send{width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:20px;flex:none}
@@ -60,31 +81,60 @@
   .cnt{font-size:11px;color:var(--faint);margin-top:6px}
   .cnt.over{color:var(--danger)}
 
-  /* 완성본 읽기 */
-  .book{background:#fbf7ee;border:1px solid #e6d9bf;border-radius:6px;padding:26px 22px;font-family:var(--serif);color:#3b2f22}
+  /* 그림판 (시안 B: 옆 도구) */
+  .drawrow{display:flex;gap:8px;align-items:flex-start;padding:12px 10px 0}
+  .side{flex:none;display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:14px;padding:8px 6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+  .colors{display:grid;grid-template-columns:repeat(2,24px);gap:6px}
+  .cdot{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c8cdda;padding:0}
+  .cdot.on{box-shadow:0 0 0 3px var(--ink)}
+  .tools{display:grid;grid-template-columns:repeat(2,24px);gap:6px;margin-top:4px}
+  .tb{width:24px;height:24px;border-radius:7px;background:#eef0f8;border:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--ink)}
+  .tb.on{background:var(--ink);color:#fff}
+  .tb.wide{grid-column:span 2;width:auto;font-size:12px}
+  .canvasbox{flex:1;min-width:0}
+  .board{display:block;width:100%;aspect-ratio:3/4;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.14);touch-action:none;cursor:crosshair}
+  .ended .board{cursor:default;opacity:.85}
+  .panel{margin:12px 10px 0;background:#fff;border-radius:14px;padding:12px}
+  .panel .ph{display:flex;align-items:center;font-size:13px;font-weight:700;gap:8px}
+  .panel .ph small{font-weight:400;color:var(--sub);flex:1}
+  .tog{border:0;border-radius:10px;padding:2px 10px;font-size:12px;background:var(--accent);color:#fff}
+  .tog.off{background:#c8cdda}
+  .fsel{width:100%;margin-top:8px;border:1px solid #dde2ee;border-radius:10px;padding:8px 10px;font-size:15px;background:#fff}
+  .prow{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
+  .prow .chip{padding:5px 10px;font-size:12px}
+  .tcol{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c8cdda;padding:0}
+  .tcol.on{box-shadow:0 0 0 3px var(--ink)}
+
+  /* 완성본 (시안 B: 책 표지) */
+  .shelf{background:var(--dark);margin:-14px -12px 16px;padding:26px 12px 22px;text-align:center;color:#b9bdd0}
+  .shelf canvas{width:min(280px,76vw);aspect-ratio:3/4;border-radius:3px 12px 12px 3px;box-shadow:inset 8px 0 10px -6px rgba(0,0,0,.4),0 14px 30px rgba(0,0,0,.35);display:block;margin:0 auto;background:#fff}
+  .shelf .sm{font-size:13px;margin-top:16px}
+  .shelf .row{margin-top:12px}
+  .heartbtn{border:1px solid #55597a;background:var(--dark);color:#ff8fab;border-radius:10px;padding:9px 14px;font-weight:700}
+  .heartbtn.on{background:var(--hot);border-color:var(--hot);color:#fff}
+  .heartbtn:disabled{opacity:.6}
+  .openbtn{border:0;background:#ffd34d;color:var(--ink);border-radius:10px;padding:9px 16px;font-weight:700}
+  .book{background:#fbf7ee;border:1px solid #e6d9bf;border-radius:6px;padding:26px 22px;font-family:var(--serif);color:#3b2f22;scroll-margin-top:12px}
   .book h2{font-size:22px;margin:0 0 4px}
   .book .bm{font:12px var(--sans);color:#8a7a62;margin-bottom:20px}
   .book p{font-size:16px;line-height:1.95;margin:0 0 14px;white-space:pre-wrap;word-break:break-word;text-indent:.6em}
   .book .credit{font:13px/1.7 var(--sans);color:#8a7a62;border-top:1px solid #e6d9bf;margin-top:22px;padding-top:12px}
   .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
-  .heart{color:#e0466b;font-weight:700}
-  .vote{display:flex;align-items:center;justify-content:center;gap:4px;margin:14px auto 0;border:1px solid #f3c2cf;background:#fff;color:#e0466b;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700}
-  .vote.on{background:#e0466b;border-color:#e0466b;color:#fff}
-  .vote:disabled{opacity:.6}
-  .vhint{text-align:center;font-size:12px;color:var(--sub)}
 
   footer{text-align:center;padding:14px;font-size:12px;color:var(--faint)}
   footer button{border:0;background:none;color:var(--faint);text-decoration:underline;font-size:12px}
 
   /* 창 */
   .dim{position:fixed;inset:0;background:rgba(20,24,35,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-  .dlg{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:400px}
+  .dlg{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:420px;max-height:92vh;overflow:auto}
   .dlg h3{margin:0 0 10px;font-size:17px}
   .dlg p{white-space:pre-line;margin:0 0 12px;font-size:14px;color:var(--sub);line-height:1.6}
   .dlg label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
   .dlg input,.dlg textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:15px var(--sans)}
-  .dlg textarea{height:110px;resize:vertical;line-height:1.6}
+  .dlg textarea{height:130px;resize:vertical;line-height:1.6}
+  .dlg .two{display:flex;gap:10px}.dlg .two>div{flex:1}
   .dlg .btns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .dlg .hint{font-size:12px;color:var(--sub);margin-top:4px}
   .toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90%;text-align:center}
 </style>
 </head>
@@ -92,6 +142,7 @@
 <div class="wrap">
   <div id="demo" class="demo" hidden>체험 모드예요. 글은 이 기기에만 저장되고 다른 사람에게는 보이지 않아요. (관리자 암호: demo)</div>
   <header id="hdr"></header>
+  <div id="bannerSlot"></div>
   <main id="main"><div class="empty">불러오는 중…</div></main>
   <div id="composeSlot"></div>
   <footer id="ftr"></footer>
@@ -99,12 +150,36 @@
 
 <script>
 "use strict";
-const CFG = Object.assign({SITE_TITLE:"릴레이 소설", MAX_LENGTH:500}, window.RELAY_CONFIG || {});
-const MAX = CFG.MAX_LENGTH, NICK_MAX = 20;
+const CFG = Object.assign({SITE_TITLE:"릴레이 소설", MAX_LENGTH:500, WRITE_MINUTES:7, DRAW_MINUTES:3}, window.RELAY_CONFIG || {});
+const MAX = CFG.MAX_LENGTH, NICK_MAX = 20, GRACE_MS = 5000;
 const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_KEY;
 document.title = CFG.SITE_TITLE;
 
-/* ---------- 저장 도우미 (막혀 있어도 멈추지 않게) ---------- */
+/* 표지 그림판 기준 크기 (화면에 맞춰 늘고 줄어듦) */
+const CW = 600, CH = 800;
+const PEN_COLORS = ["#1d2433","#e0466b","#ff9f43","#ffd34d","#8bc98b","#2e9e6b","#6ab7ff","#4a5bdc","#9b59d0","#8b5a2b"];
+const PEN_SIZES = [{w:4, label:"•", name:"가늘게"}, {w:12, label:"●", name:"보통"}, {w:30, label:"⬤", name:"굵게"}];
+const FONTS = [
+  {id:"gothic",   name:"굵은 고딕",      css:'"Noto Sans KR"',     w:900},
+  {id:"serif",    name:"명조",           css:'"Noto Serif KR"',    w:900},
+  {id:"blackhan", name:"블랙 한 산스",    css:'"Black Han Sans"',   w:400},
+  {id:"dohyeon",  name:"도현",           css:'"Do Hyeon"',         w:400},
+  {id:"jua",      name:"주아",           css:'"Jua"',              w:400},
+  {id:"pen",      name:"나눔 손글씨 펜",  css:'"Nanum Pen Script"', w:400},
+  {id:"gaegu",    name:"개구",           css:'"Gaegu"',            w:700},
+  {id:"yeonsung", name:"연성",           css:'"Yeon Sung"',        w:400},
+  {id:"gugi",     name:"구기",           css:'"Gugi"',             w:400}
+];
+const TITLE_COLORS = {
+  white: {fill:"#ffffff", line:"rgba(20,24,35,.75)", name:"흰색"},
+  black: {fill:"#1d2433", line:"rgba(255,255,255,.9)", name:"검정"},
+  red:   {fill:"#e0466b", line:"rgba(255,255,255,.95)", name:"빨강"},
+  yellow:{fill:"#ffd34d", line:"rgba(20,24,35,.75)", name:"노랑"},
+  blue:  {fill:"#4a5bdc", line:"rgba(255,255,255,.95)", name:"파랑"}
+};
+const DEFAULT_TITLE = {on:true, font:"gothic", pos:"bottom", size:"l", color:"white"};
+
+/* ---------- 저장 도우미 ---------- */
 const mem = {};
 const store = {
   get(k, s){ try{ return (s?sessionStorage:localStorage).getItem(k); }catch(e){ return mem[k] ?? null; } },
@@ -115,16 +190,25 @@ const store = {
 /* ---------- 오류 문구를 쉬운 말로 ---------- */
 function friendly(msg){
   msg = String(msg || "");
-  if (/row-level security/i.test(msg)) return "완결된 소설이라 더 이어 쓸 수 없어요.";
-  if (/check constraint/i.test(msg)) return "닉네임(20자)이나 글자 수(" + MAX + "자)를 확인해 주세요.";
+  if (/row-level security/i.test(msg)) return "지금은 이어 쓸 수 없어요. 시작 전이거나 시간이 끝났어요.";
+  if (/check constraint/i.test(msg)) return "닉네임(20자), 제목(60자), 글자 수(" + MAX + "자), 시간(쓰기 1~180분, 그리기 1~60분)을 확인해 주세요.";
   if (/관리자 암호/.test(msg)) return "관리자 암호가 맞지 않아요.";
   if (/완결된 소설만 추천/.test(msg)) return "완결된 소설만 추천할 수 있어요.";
+  if (/표지를 그리는 시간이 아닙/.test(msg)) return "표지 그리는 시간이 끝났어요.";
+  if (/그림 정보가 올바르지/.test(msg)) return "선이 너무 길어요. 조금 나눠서 그려 주세요.";
   if (/toggle_vote|my_votes/.test(msg)) return "추천 기능이 아직 준비되지 않았어요. 3번 SQL을 먼저 실행해 주세요.";
+  if (/tick_story|tick_all|add_stroke|undo_stroke|set_cover_title|admin_create_story2|admin_set_minutes|admin_update_piece|admin_update_title|strokes|write_until|cover_title/.test(msg))
+    return "새 기능(타이머·표지)이 아직 준비되지 않았어요. 4번 SQL을 먼저 실행해 주세요.";
   if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) return "연결이 안 돼요. 인터넷 연결이나 config.js 설정을 확인해 주세요.";
   if (/Invalid API key|JWT|apikey/i.test(msg)) return "config.js 의 키(SUPABASE_KEY)가 맞지 않아요.";
   if (/relation .* does not exist|Could not find/i.test(msg)) return "저장소가 아직 준비되지 않았어요. 설정 안내서의 SQL 단계를 먼저 해 주세요.";
   return "문제가 생겼어요: " + msg;
 }
+
+/* ---------- 서버 시계 맞추기 ---------- */
+let clockOffset = 0;
+function syncClock(serverNow){ const t = Date.parse(serverNow); if (!isNaN(t)) clockOffset = t - Date.now(); }
+const nowMs = () => Date.now() + clockOffset;
 
 /* ---------- 진짜 저장소 (Supabase) ---------- */
 function remoteApi(){
@@ -143,21 +227,47 @@ function remoteApi(){
     if (!r.ok) throw new Error(friendly((data && (data.message || data.error)) || txt || r.status));
     return data;
   }
-  const rpc = (fn, args) => req("rpc/" + fn, {method:"POST", body: JSON.stringify(args)});
+  const rpc = (fn, args) => req("rpc/" + fn, {method:"POST", body: JSON.stringify(args || {})});
   return {
     async listStories(){
+      try { syncClock(await rpc("tick_all")); } catch(e){}
       const rows = await req("stories?select=*,pieces(count)&order=id.desc");
       return rows.map(s => Object.assign(s, {count: (s.pieces && s.pieces[0] && s.pieces[0].count) || 0}));
     },
-    async getStory(id){ const r = await req("stories?select=*&id=eq." + Number(id)); return r[0] || null; },
+    async getStory(id){
+      try {
+        const r = await rpc("tick_story", {p_story:Number(id)});
+        if (r && r.now) syncClock(r.now);
+        return r ? r.story : null;
+      } catch(e){
+        if (!/4번 SQL/.test(e.message)) throw e;
+        const r = await req("stories?select=*&id=eq." + Number(id)); return r[0] || null;
+      }
+    },
     getPieces(id, after){ return req("pieces?select=id,nickname,body,created_at&story_id=eq." + Number(id) + "&id=gt." + Number(after||0) + "&order=id.asc"); },
     async addPiece(sid, nickname, body){
       const r = await req("pieces", {method:"POST", headers:{Prefer:"return=representation"}, body: JSON.stringify({story_id: Number(sid), nickname, body})});
       return r[0];
     },
+    async getStrokes(id, after){
+      let all = [], last = Number(after||0);
+      for (let i = 0; i < 20; i++){
+        const r = await req("strokes?select=id,data&story_id=eq." + Number(id) + "&deleted=is.false&id=gt." + last + "&order=id.asc&limit=1000");
+        all = all.concat(r);
+        if (r.length < 1000) break;
+        last = r[r.length - 1].id;
+      }
+      return all;
+    },
+    addStroke(sid, author, data){ return rpc("add_stroke", {p_story:Number(sid), p_author:author, p_data:data}); },
+    undoStroke(sid, author){ return rpc("undo_stroke", {p_story:Number(sid), p_author:author}); },
+    setCoverTitle(sid, t){ return rpc("set_cover_title", {p_story:Number(sid), p:t}); },
     adminCheck(pw){ return rpc("admin_check", {pw}); },
-    createStory(pw, title, nick, body){ return rpc("admin_create_story", {pw, p_title:title, p_nickname:nick, p_body:body}); },
+    createStory(pw, title, nick, body, wm, dm){ return rpc("admin_create_story2", {pw, p_title:title, p_nickname:nick, p_body:body, p_write_minutes:wm, p_draw_minutes:dm}); },
     setStatus(pw, sid, st){ return rpc("admin_set_status", {pw, p_story:Number(sid), p_status:st}); },
+    setMinutes(pw, sid, wm, dm){ return rpc("admin_set_minutes", {pw, p_story:Number(sid), p_write:wm, p_draw:dm}); },
+    updatePiece(pw, pid, body){ return rpc("admin_update_piece", {pw, p_piece:Number(pid), p_body:body}); },
+    updateTitle(pw, sid, title){ return rpc("admin_update_title", {pw, p_story:Number(sid), p_title:title}); },
     deletePiece(pw, pid){ return rpc("admin_delete_piece", {pw, p_piece:Number(pid)}); },
     deleteStory(pw, sid){ return rpc("admin_delete_story", {pw, p_story:Number(sid)}); },
     toggleVote(sid, voter){ return rpc("toggle_vote", {p_story:Number(sid), p_voter:voter}); },
@@ -170,65 +280,134 @@ function remoteApi(){
 
 /* ---------- 체험 모드 저장소 (이 기기에만) ---------- */
 function demoApi(){
-  const K = "relay_demo_v1", PW = "demo";
-  const now = () => new Date().toISOString();
+  const K = "relay_demo_v2", PW = "demo";
+  const iso = t => new Date(t).toISOString();
+  function norm(s){
+    return Object.assign({write_minutes:7, draw_minutes:3, write_until:null, draw_until:null,
+      cover_title:Object.assign({}, DEFAULT_TITLE), cover_rev:0, painter_count:0, vote_count:0, done_at:null}, s);
+  }
+  function seedStrokes(sid, d){
+    const add = (data, who) => d.strokes.push({id: ++d.seq, story_id: sid, author: who, data, deleted:false});
+    const sky = []; for (let y = 30; y < 560; y += 26) sky.push(0, y, 600, y);
+    add({c:"#6ab7ff", w:30, p:sky}, "seed-aaaaaaaaaaaaaaaa");
+    const sea = []; for (let y = 560; y < 800; y += 26) sea.push(0, y, 600, y);
+    add({c:"#4a5bdc", w:30, p:sea}, "seed-aaaaaaaaaaaaaaaa");
+    const sun = []; for (let a = 0; a <= 64; a++){ const r = 40 + (a % 2) * 2; sun.push(Math.round(450 + Math.cos(a/10)*r), Math.round(160 + Math.sin(a/10)*r)); }
+    add({c:"#ffd34d", w:30, p:sun}, "seed-bbbbbbbbbbbbbbbb");
+    add({c:"#ffd34d", w:30, p:[450,160]}, "seed-bbbbbbbbbbbbbbbb");
+    add({c:"#ffffff", w:12, p:[120,300,250,240,380,300,250,360,120,300]}, "seed-cccccccccccccccc");
+    add({c:"#1d2433", w:12, p:[180,270,190,260]}, "seed-cccccccccccccccc");
+  }
   function load(){
     try { const d = JSON.parse(store.get(K)); if (d && d.stories) return d; } catch(e){}
-    const d = {seq: 10, stories: [
-      {id:2, title:"비 오는 날의 우체통", status:"open", created_at: now(), done_at:null},
-      {id:1, title:"고양이 섬의 마지막 여름", status:"done", created_at: now(), done_at: now()}
+    const now = Date.now();
+    const d = {seq: 10, votes: [], strokes: [], stories: [
+      norm({id:3, title:"새벽 기차의 마지막 칸", status:"wait", created_at: iso(now)}),
+      norm({id:2, title:"비 오는 날의 우체통", status:"open", created_at: iso(now), write_until: iso(now + 7*60000)}),
+      norm({id:1, title:"고양이 섬의 마지막 여름", status:"done", created_at: iso(now), done_at: iso(now), painter_count:3,
+            cover_title:{on:true, font:"jua", pos:"top", size:"l", color:"white"}})
     ], pieces: [
-      {id:1, story_id:1, nickname:"소금빵", body:"섬에 남은 사람은 등대지기 할머니 한 명뿐이었다.", created_at: now()},
-      {id:2, story_id:1, nickname:"파란연필", body:"그 대신 고양이는 백 마리가 넘었다. 녀석들은 매일 저녁 등대 아래 모여 바다를 보았다.", created_at: now()},
-      {id:3, story_id:1, nickname:"달빛고양이", body:"여름의 마지막 날, 수평선 너머에서 작은 배 한 척이 다가왔다. 고양이들은 일제히 꼬리를 세웠다.", created_at: now()},
-      {id:4, story_id:2, nickname:"달빛고양이", body:"골목 끝 우체통은 비가 오는 날에만 입을 열었다. 그날도 하은은 우산 없이 그 앞에 서 있었다.", created_at: now()},
-      {id:5, story_id:2, nickname:"파란연필", body:"투입구 안에서 젖지 않은 편지 한 통이 천천히 밀려 나왔다. 받는 사람 칸에는 하은의 이름이 적혀 있었다.", created_at: now()},
-      {id:6, story_id:2, nickname:"소금빵", body:"보낸 날짜는 정확히 십 년 뒤였다.", created_at: now()}
+      {id:1, story_id:1, nickname:"소금빵", body:"섬에 남은 사람은 등대지기 할머니 한 명뿐이었다.", created_at: iso(now)},
+      {id:2, story_id:1, nickname:"파란연필", body:"그 대신 고양이는 백 마리가 넘었다. 녀석들은 매일 저녁 등대 아래 모여 바다를 보았다.", created_at: iso(now)},
+      {id:3, story_id:1, nickname:"달빛고양이", body:"여름의 마지막 날, 수평선 너머에서 작은 배 한 척이 다가왔다. 고양이들은 일제히 꼬리를 세웠다.", created_at: iso(now)},
+      {id:4, story_id:2, nickname:"달빛고양이", body:"골목 끝 우체통은 비가 오는 날에만 입을 열었다. 그날도 하은은 우산 없이 그 앞에 서 있었다.", created_at: iso(now)},
+      {id:5, story_id:2, nickname:"파란연필", body:"투입구 안에서 젖지 않은 편지 한 통이 천천히 밀려 나왔다. 받는 사람 칸에는 하은의 이름이 적혀 있었다.", created_at: iso(now)},
+      {id:6, story_id:2, nickname:"소금빵", body:"보낸 날짜는 정확히 십 년 뒤였다.", created_at: iso(now)}
     ]};
+    seedStrokes(1, d);
     save(d); return d;
   }
   function save(d){ store.set(K, JSON.stringify(d)); }
-  const wait = v => new Promise(r => setTimeout(() => r(v), 120));
+  const wait = v => new Promise(r => setTimeout(() => r(JSON.parse(JSON.stringify(v))), 60));
   function guard(pw){ if (pw !== PW) throw new Error(friendly("관리자 암호")); }
+  function tick(s){
+    const t = Date.now();
+    if (s.status === "open" && s.write_until && t > Date.parse(s.write_until) + GRACE_MS){
+      s.status = "draw"; s.draw_until = iso(Date.parse(s.write_until) + s.draw_minutes*60000);
+    }
+    if (s.status === "draw" && s.draw_until && t > Date.parse(s.draw_until) + GRACE_MS){
+      s.status = "done"; s.done_at = s.draw_until;
+    }
+  }
+  function get(d, sid){ const s = d.stories.find(x => x.id === Number(sid)); if (s){ Object.assign(s, norm(s)); tick(s); } return s; }
+  const painters = (d, sid) => new Set(d.strokes.filter(x => x.story_id === sid && !x.deleted).map(x => x.author)).size;
+  function mustDraw(d, sid){ const s = get(d, sid); if (!s || s.status !== "draw"){ save(d); throw new Error(friendly("표지를 그리는 시간이 아닙")); } return s; }
   return {
-    async listStories(){ const d = load(); return wait(d.stories.slice().sort((a,b)=>b.id-a.id).map(s => Object.assign({}, s, {count: d.pieces.filter(p=>p.story_id===s.id).length}))); },
-    async getStory(id){ return wait(load().stories.find(s => s.id === Number(id)) || null); },
+    async listStories(){ const d = load(); d.stories.forEach(s => get(d, s.id)); save(d);
+      return wait(d.stories.slice().sort((a,b)=>b.id-a.id).map(s => Object.assign({}, s, {count: d.pieces.filter(p=>p.story_id===s.id).length}))); },
+    async getStory(id){ const d = load(); const s = get(d, id); save(d); return wait(s || null); },
     async getPieces(id, after){ return wait(load().pieces.filter(p => p.story_id === Number(id) && p.id > (after||0)).sort((a,b)=>a.id-b.id)); },
     async addPiece(sid, nickname, body){
-      const d = load(); const s = d.stories.find(x => x.id === Number(sid));
-      if (!s || s.status !== "open") throw new Error(friendly("row-level security"));
+      const d = load(); const s = get(d, sid);
+      if (!s || s.status !== "open" || (s.write_until && Date.now() > Date.parse(s.write_until) + GRACE_MS)){ save(d); throw new Error(friendly("row-level security")); }
       if (!nickname.trim() || nickname.trim().length > NICK_MAX || !body.trim() || body.trim().length > MAX) throw new Error(friendly("check constraint"));
-      const p = {id: ++d.seq, story_id: s.id, nickname: nickname.trim(), body: body.trim(), created_at: now()};
+      const p = {id: ++d.seq, story_id: s.id, nickname: nickname.trim(), body: body.trim(), created_at: iso(Date.now())};
       d.pieces.push(p); save(d); return wait(p);
     },
+    async getStrokes(id, after){ return wait(load().strokes.filter(x => x.story_id === Number(id) && !x.deleted && x.id > (after||0)).map(x => ({id:x.id, data:x.data}))); },
+    async addStroke(sid, author, data){
+      const d = load(); const s = mustDraw(d, sid);
+      if (!Array.isArray(data.p) || data.p.length > 6000) throw new Error(friendly("그림 정보가 올바르지"));
+      const x = {id: ++d.seq, story_id: s.id, author, data, deleted:false}; d.strokes.push(x);
+      s.painter_count = painters(d, s.id); save(d); return wait(x.id);
+    },
+    async undoStroke(sid, author){
+      const d = load(); const s = mustDraw(d, sid);
+      const mine = d.strokes.filter(x => x.story_id === s.id && x.author === author && !x.deleted);
+      if (!mine.length){ save(d); return wait(false); }
+      mine[mine.length-1].deleted = true; s.cover_rev++; s.painter_count = painters(d, s.id); save(d); return wait(true);
+    },
+    async setCoverTitle(sid, t){ const d = load(); const s = mustDraw(d, sid); s.cover_title = Object.assign({}, DEFAULT_TITLE, t); save(d); return wait(s.cover_title); },
     async adminCheck(pw){ return wait(pw === PW); },
-    async createStory(pw, title, nick, body){
-      guard(pw); const d = load(); const s = {id: ++d.seq, title: title.trim(), status:"open", created_at: now(), done_at:null};
+    async createStory(pw, title, nick, body, wm, dm){
+      guard(pw); const d = load();
+      const s = norm({id: ++d.seq, title: title.trim(), status:"wait", created_at: iso(Date.now()), write_minutes: wm, draw_minutes: dm});
       d.stories.push(s);
-      if (body.trim()) d.pieces.push({id: ++d.seq, story_id: s.id, nickname: nick.trim(), body: body.trim(), created_at: now()});
+      if (body.trim()) d.pieces.push({id: ++d.seq, story_id: s.id, nickname: nick.trim(), body: body.trim(), created_at: iso(Date.now())});
       save(d); return wait(s.id);
     },
-    async setStatus(pw, sid, st){ guard(pw); const d = load(); const s = d.stories.find(x => x.id === Number(sid)); if (s){ s.status = st; s.done_at = st === "done" ? now() : null; } save(d); return wait(null); },
+    async setStatus(pw, sid, st){
+      guard(pw); const d = load(); const s = get(d, sid); const t = Date.now();
+      if (s){
+        if (st === "open"){ s.status = "open"; s.done_at = null; s.draw_until = null; s.write_until = iso(t + s.write_minutes*60000); }
+        if (st === "draw"){ s.status = "draw"; s.done_at = null; s.write_until = iso(Math.min(s.write_until ? Date.parse(s.write_until) : t, t)); s.draw_until = iso(t + s.draw_minutes*60000); }
+        if (st === "done"){ if (s.status === "draw") s.draw_until = iso(t); s.status = "done"; s.done_at = iso(t); }
+        if (st === "wait"){ s.status = "wait"; s.done_at = s.write_until = s.draw_until = null; }
+      }
+      save(d); return wait(null);
+    },
+    async setMinutes(pw, sid, wm, dm){
+      guard(pw); const d = load(); const s = get(d, sid);
+      if (s){
+        if (s.status === "open" && s.write_until) s.write_until = iso(Date.parse(s.write_until) + (wm - s.write_minutes)*60000);
+        if (s.status === "draw" && s.draw_until) s.draw_until = iso(Date.parse(s.draw_until) + (dm - s.draw_minutes)*60000);
+        s.write_minutes = wm; s.draw_minutes = dm;
+      }
+      save(d); return wait(null);
+    },
+    async updatePiece(pw, pid, body){ guard(pw); if (!body.trim() || body.trim().length > MAX) throw new Error(friendly("check constraint")); const d = load(); const p = d.pieces.find(x => x.id === Number(pid)); if (p) p.body = body.trim(); save(d); return wait(null); },
+    async updateTitle(pw, sid, title){ guard(pw); if (!title.trim() || title.trim().length > 60) throw new Error(friendly("check constraint")); const d = load(); const s = get(d, sid); if (s) s.title = title.trim(); save(d); return wait(null); },
     async deletePiece(pw, pid){ guard(pw); const d = load(); d.pieces = d.pieces.filter(p => p.id !== Number(pid)); save(d); return wait(null); },
-    async deleteStory(pw, sid){ guard(pw); const d = load(); d.stories = d.stories.filter(s => s.id !== Number(sid)); d.pieces = d.pieces.filter(p => p.story_id !== Number(sid)); d.votes = (d.votes||[]).filter(v => v.story_id !== Number(sid)); save(d); return wait(null); },
+    async deleteStory(pw, sid){ guard(pw); const d = load(); const n = Number(sid);
+      d.stories = d.stories.filter(s => s.id !== n); d.pieces = d.pieces.filter(p => p.story_id !== n);
+      d.votes = d.votes.filter(v => v.story_id !== n); d.strokes = d.strokes.filter(x => x.story_id !== n); save(d); return wait(null); },
     async toggleVote(sid, voter){
-      const d = load(); d.votes = d.votes || [];
-      const s = d.stories.find(x => x.id === Number(sid));
+      const d = load(); const s = get(d, sid);
       if (!s) throw new Error("없는 소설이에요.");
-      if (s.status !== "done") throw new Error(friendly("완결된 소설만 추천"));
+      if (s.status !== "done"){ save(d); throw new Error(friendly("완결된 소설만 추천")); }
       const i = d.votes.findIndex(v => v.story_id === s.id && v.voter === voter);
       if (i >= 0) d.votes.splice(i, 1); else d.votes.push({story_id: s.id, voter});
       s.vote_count = d.votes.filter(v => v.story_id === s.id).length;
       save(d); return wait({voted: i < 0, count: s.vote_count});
     },
-    async myVotes(voter){ return wait((load().votes||[]).filter(v => v.voter === voter).map(v => v.story_id)); }
+    async myVotes(voter){ return wait(load().votes.filter(v => v.voter === voter).map(v => v.story_id)); }
   };
 }
 
 const api = DEMO ? demoApi() : remoteApi();
 if (DEMO) document.getElementById("demo").hidden = false;
 
-/* 이 기기를 구분하는 임의 번호 (추천 중복 막기용, 개인정보 아님) */
+/* 이 기기를 구분하는 임의 번호 (추천·그림 '내 선 취소'용, 개인정보 아님) */
 function voterId(){
   let v = store.get("relay_voter");
   if (!v || v.length < 16){
@@ -244,7 +423,7 @@ function el(tag, attrs, ...kids){
   for (const k in (attrs || {})){
     const v = attrs[k];
     if (k === "class") e.className = v;
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k.startsWith("on") && typeof v === "function") e.addEventListener(k.slice(2), v);
     else if (v === true) e.setAttribute(k, "");
     else if (v !== false && v != null) e.setAttribute(k, v);
   }
@@ -253,6 +432,7 @@ function el(tag, attrs, ...kids){
 }
 const $ = id => document.getElementById(id);
 function fmtDate(s){ if (!s) return ""; const d = new Date(s); return (d.getMonth()+1) + "월 " + d.getDate() + "일"; }
+function fmtLeft(ms){ ms = Math.max(0, ms); const t = Math.ceil(ms/1000); return Math.floor(t/60) + ":" + String(t%60).padStart(2, "0"); }
 function toast(msg){
   const t = el("div", {class:"toast"}, msg); document.body.append(t);
   setTimeout(() => t.remove(), 2600);
@@ -272,6 +452,94 @@ function confirmBox(title, text, okText){
     el("div", {class:"btns"},
       el("button", {class:"gbtn", onclick: () => close(false)}, "취소"),
       el("button", {class:"pbtn", style:"background:var(--danger)", onclick: () => close(true)}, okText || "확인"))));
+}
+
+/* ---------- 표지 그리기 도구 ---------- */
+function paintStroke(ctx, s, k){
+  const p = s.p || []; if (p.length < 2) return;
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = s.e ? "#ffffff" : (s.c || "#1d2433");
+  ctx.lineWidth = Math.max(1, (s.w || 4) * k); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  if (p.length <= 2){
+    ctx.beginPath(); ctx.arc(p[0]*k, p[1]*k, Math.max(.5, (s.w || 4) * k / 2), 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(p[0]*k, p[1]*k);
+    for (let i = 2; i < p.length - 2; i += 2){
+      const mx = (p[i] + p[i+2]) / 2, my = (p[i+1] + p[i+3]) / 2;
+      ctx.quadraticCurveTo(p[i]*k, p[i+1]*k, mx*k, my*k);
+    }
+    ctx.lineTo(p[p.length-2]*k, p[p.length-1]*k); ctx.stroke();
+  }
+  ctx.restore();
+}
+const fontOf = id => FONTS.find(f => f.id === id) || FONTS[0];
+const fontReady = {};
+function ensureFont(id, then){
+  const f = fontOf(id);
+  if (fontReady[f.id] || !document.fonts || !document.fonts.load) return;
+  fontReady[f.id] = true;
+  Promise.race([document.fonts.load(f.w + " 60px " + f.css, "가나다라 ABC"), new Promise(r => setTimeout(r, 4000))])
+    .then(() => then && then()).catch(() => {});
+}
+function paintTitle(ctx, W, H, title, cfg){
+  cfg = Object.assign({}, DEFAULT_TITLE, cfg || {});
+  if (!cfg.on || !title) return;
+  const f = fontOf(cfg.font), col = TITLE_COLORS[cfg.color] || TITLE_COLORS.white;
+  let size = W * ({s:.075, m:.1, l:.13}[cfg.size] || .13);
+  const maxW = W * .86;
+  let lines;
+  for (let tries = 0; tries < 12; tries++){
+    ctx.font = f.w + " " + size + "px " + f.css + ", sans-serif";
+    lines = wrapText(ctx, title, maxW);
+    if (lines.length <= 3 && lines.every(l => ctx.measureText(l).width <= maxW)) break;
+    size *= .88;
+  }
+  const lh = size * 1.18, total = lh * lines.length;
+  let y0 = cfg.pos === "top" ? H * .07 : cfg.pos === "middle" ? (H - total) / 2 : H * .93 - total;
+  ctx.save();
+  ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(2, size * .16); ctx.strokeStyle = col.line; ctx.fillStyle = col.fill;
+  lines.forEach((l, i) => { ctx.strokeText(l, W/2, y0 + i*lh); });
+  lines.forEach((l, i) => { ctx.fillText(l, W/2, y0 + i*lh); });
+  ctx.restore();
+}
+function wrapText(ctx, text, maxW){
+  const words = String(text).split(/\s+/).filter(Boolean), lines = [];
+  let cur = "";
+  const pushLong = w => { let part = ""; for (const ch of w){ if (ctx.measureText(part + ch).width > maxW && part){ lines.push(part); part = ch; } else part += ch; } return part; };
+  for (const w of words){
+    const t = cur ? cur + " " + w : w;
+    if (ctx.measureText(t).width <= maxW) cur = t;
+    else { if (cur) lines.push(cur); cur = ctx.measureText(w).width > maxW ? pushLong(w) : w; }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [String(text)];
+}
+function blankCover(ctx, W, H, story){
+  const hues = [210, 340, 160, 30, 260, 190];
+  const h = hues[(Number(story.id) || 0) % hues.length];
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "hsl(" + h + ",55%,62%)"); g.addColorStop(1, "hsl(" + h + ",50%,38%)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+/* 표지 한 장 그리기 (목록 썸네일·완성본 공용) */
+function paintCover(canvas, story, strokes, cssW){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(cssW * dpr), H = Math.round(W * CH / CW);
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d"), k = W / CW;
+  if (strokes && strokes.length){ ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); strokes.forEach(s => paintStroke(ctx, s.data || s, k)); }
+  else blankCover(ctx, W, H, story);
+  const cfg = story.cover_title || DEFAULT_TITLE;
+  paintTitle(ctx, W, H, story.title, (strokes && strokes.length) ? cfg : Object.assign({}, cfg, {on:true, color:"white"}));
+  ensureFont(cfg.font, () => paintCover(canvas, story, strokes, cssW));
+}
+const strokeCache = {};
+async function coverStrokes(story){
+  if (strokeCache[story.id] && strokeCache[story.id].rev === story.cover_rev) return strokeCache[story.id].list;
+  const list = await api.getStrokes(story.id, 0).catch(() => []);
+  strokeCache[story.id] = {rev: story.cover_rev, list};
+  return list;
 }
 
 /* ---------- 관리자 ---------- */
@@ -303,28 +571,98 @@ const admin = {
   }
 };
 
+function numField(label, value, min, max, hint){
+  const inp = el("input", {type:"number", min, max, step:1, value, inputmode:"numeric"});
+  return {inp, box: el("div", null, el("label", null, label), inp, hint ? el("div", {class:"hint"}, hint) : null)};
+}
+const clampInt = (v, a, b, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(b, Math.max(a, v)); };
+
 async function newStory(){
   const v = await dialog(close => {
     const t = el("input", {maxlength:60, placeholder:"예: 비 오는 날의 우체통"});
     const n = el("input", {maxlength:NICK_MAX, placeholder:"첫 문장 쓴 사람", value: store.get("relay_nick") || ""});
     const b = el("textarea", {maxlength:MAX, placeholder:"첫 문장 (비워 두면 첫 문장도 방문자가 씁니다)"});
+    const wm = numField("이어 쓰는 시간(분)", store.get("relay_wmin") || CFG.WRITE_MINUTES, 1, 180, "시작 버튼을 누른 뒤부터");
+    const dm = numField("표지 그리는 시간(분)", store.get("relay_dmin") || CFG.DRAW_MINUTES, 1, 60, "글 마감 뒤 바로 이어서");
     return el("div", {class:"dlg"}, el("h3", null, "새 소설 만들기"),
       el("label", null, "제목"), t, el("label", null, "닉네임"), n, el("label", null, "첫 문장"), b,
+      el("div", {class:"two"}, wm.box, dm.box),
       el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
         el("button", {class:"pbtn", onclick: () => {
           if (!t.value.trim()) return toast("제목을 적어 주세요.");
           if (b.value.trim() && !n.value.trim()) return toast("첫 문장을 쓴 사람의 닉네임을 적어 주세요.");
-          close({title:t.value, nick:n.value, body:b.value});
+          close({title:t.value, nick:n.value, body:b.value,
+                 wm: clampInt(wm.inp.value, 1, 180, CFG.WRITE_MINUTES), dm: clampInt(dm.inp.value, 1, 60, CFG.DRAW_MINUTES)});
         }}, "만들기")));
   });
   if (!v) return;
+  store.set("relay_wmin", String(v.wm)); store.set("relay_dmin", String(v.dm));
   let id;
-  if (await admin.run(async pw => { id = await api.createStory(pw, v.title, v.nick, v.body); })) location.hash = "#/s/" + id;
+  if (await admin.run(async pw => { id = await api.createStory(pw, v.title, v.nick, v.body, v.wm, v.dm); })){
+    toast("만들었어요. 사람들이 모이면 '시작하기'를 눌러 주세요.");
+    location.hash = "#/s/" + id;
+  }
+}
+
+async function editMinutes(story){
+  const v = await dialog(close => {
+    const wm = numField("이어 쓰는 시간(분)", story.write_minutes || CFG.WRITE_MINUTES, 1, 180);
+    const dm = numField("표지 그리는 시간(분)", story.draw_minutes || CFG.DRAW_MINUTES, 1, 60);
+    return el("div", {class:"dlg"}, el("h3", null, "시간 설정"),
+      el("p", null, "진행 중이면 남은 시간도 바꾼 만큼 늘거나 줄어요."),
+      el("div", {class:"two"}, wm.box, dm.box),
+      el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
+        el("button", {class:"pbtn", onclick: () => close({wm: clampInt(wm.inp.value, 1, 180, 7), dm: clampInt(dm.inp.value, 1, 60, 3)})}, "저장")));
+  });
+  if (v && await admin.run(pw => api.setMinutes(pw, story.id, v.wm, v.dm))) { toast("시간을 바꿨어요."); render(); }
+}
+async function editTitle(story){
+  const v = await dialog(close => {
+    const t = el("input", {maxlength:60, value: story.title});
+    return el("div", {class:"dlg"}, el("h3", null, "제목 고치기"), t,
+      el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
+        el("button", {class:"pbtn", onclick: () => { if (!t.value.trim()) return toast("제목을 적어 주세요."); close(t.value); }}, "저장")));
+  });
+  if (v && await admin.run(pw => api.updateTitle(pw, story.id, v))) { toast("제목을 고쳤어요."); render(); }
+}
+async function editPiece(p){
+  const v = await dialog(close => {
+    const cnt = el("div", {class:"hint"});
+    const t = el("textarea", {maxlength:MAX, oninput: () => cnt.textContent = t.value.length + " / " + MAX + "자"});
+    t.value = p.body; cnt.textContent = p.body.length + " / " + MAX + "자";
+    return el("div", {class:"dlg"}, el("h3", null, "문단 고치기"), el("p", null, "쓴 사람: " + p.nickname), t, cnt,
+      el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
+        el("button", {class:"pbtn", onclick: () => { if (!t.value.trim()) return toast("내용을 적어 주세요."); close(t.value); }}, "저장")));
+  });
+  if (v && await admin.run(pw => api.updatePiece(pw, p.id, v))) { toast("고쳤어요."); render(); }
+}
+
+function adminBar(story, pieceCount){
+  const S = story.status;
+  const set = (st, msg, ask) => async () => {
+    if (ask && !(await confirmBox(ask[0], ask[1], ask[2]))) return;
+    if (await admin.run(pw => api.setStatus(pw, story.id, st))) {
+      toast(msg);
+      if (st === "done") location.hash = "#/read/" + story.id; else render();
+    }
+  };
+  return el("div", {class:"adminbar"}, el("span", null, "관리자"),
+    S === "wait" ? el("button", {class:"abtn go", onclick: set("open", "시작했어요! " + story.write_minutes + "분 동안 이어 써요.")}, "▶ 시작하기") : null,
+    S === "open" ? el("button", {class:"abtn", onclick: set("draw", "글을 마감했어요. 표지를 그려요!", ["지금 마감할까요?", "더 이상 이어 쓸 수 없고, 바로 " + story.draw_minutes + "분 동안 표지 그리기가 시작돼요.", "마감하기"])}, "지금 마감") : null,
+    S === "draw" ? el("button", {class:"abtn", onclick: set("done", "완결했어요.", ["그림을 끝낼까요?", "지금 그림으로 표지를 확정하고 완결해요.", "끝내기"])}, "그림 끝내기") : null,
+    S === "done" ? el("button", {class:"abtn", onclick: set("open", "다시 열었어요.", ["다시 열까요?", story.write_minutes + "분 타이머가 새로 시작돼요. 표지 그림은 그대로 남아요.", "다시 열기"])}, "다시 열기") : null,
+    S !== "done" ? el("button", {class:"abtn", onclick: () => editMinutes(story)}, "⏱ 시간") : null,
+    el("button", {class:"abtn", onclick: () => editTitle(story)}, "제목 고치기"),
+    el("button", {class:"abtn red", onclick: async () => {
+      if (!(await confirmBox("소설 전체를 지울까요?", "“" + story.title + "”와 문단 " + pieceCount + "개, 표지 그림이 모두 지워지고 되살릴 수 없어요.", "모두 지우기"))) return;
+      if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/"; }
+    }}, "소설 지우기"));
 }
 
 /* ---------- 화면 그리기 ---------- */
-let pollTimer = null;
-function stopPoll(){ if (pollTimer){ clearInterval(pollTimer); pollTimer = null; } }
+let timers = [];
+function stopTimers(){ timers.forEach(t => clearInterval(t)); timers = []; if (window.__drawCleanup){ window.__drawCleanup(); window.__drawCleanup = null; } }
+function every(ms, fn){ const t = setInterval(fn, ms); timers.push(t); return t; }
 
 function setHeader(opts){
   const h = $("hdr"); h.replaceChildren();
@@ -332,55 +670,104 @@ function setHeader(opts){
     opts.back ? el("button", {class:"back", "aria-label":"뒤로", onclick: () => { location.hash = opts.back; }}, "‹") : null,
     el("h1", null, opts.title),
     admin.on ? el("button", {class:"badge", onclick: () => admin.logout()}, "관리자 · 끄기") : null));
-  if (opts.meta) h.append(el("div", {class:"meta"}, opts.meta));
+  if (opts.meta) h.append(el("div", {class:"meta", id:"hmeta"}, opts.meta));
   if (opts.chips) h.append(el("div", {class:"chips"}, opts.chips));
 }
-function setFooter(){
-  $("ftr").replaceChildren(admin.on ? "" : el("button", {onclick: () => admin.login()}, "관리자"));
-}
+function setFooter(){ $("ftr").replaceChildren(admin.on ? "" : el("button", {onclick: () => admin.login()}, "관리자")); }
 
+let renderSeq = 0;
 async function render(){
-  stopPoll();
-  $("composeSlot").replaceChildren();
+  stopTimers();
+  const my = ++renderSeq;
+  $("composeSlot").replaceChildren(); $("bannerSlot").replaceChildren();
   setFooter();
   const parts = (location.hash.replace(/^#\/?/, "") || "").split("/");
   try {
-    if (parts[0] === "s" && parts[1]) await renderStory(parts[1]);
-    else if (parts[0] === "read" && parts[1]) await renderBook(parts[1]);
-    else await renderList(parts[0] === "done" ? "done" : "open");
+    if (parts[0] === "s" && parts[1]) await renderStory(parts[1], my);
+    else if (parts[0] === "read" && parts[1]) await renderBook(parts[1], my);
+    else await renderList(parts[0] === "done" ? "done" : "open", my);
   } catch(e){
+    if (my !== renderSeq) return;
     $("main").replaceChildren(el("div", {class:"empty"}, e.message, el("br"), el("br"),
       el("button", {class:"gbtn", onclick: render}, "다시 시도")));
   }
-  window.scrollTo(0, 0);
+}
+const stale = my => my !== renderSeq;
+
+function storyTag(s){
+  if (s.status === "wait") return el("span", {class:"stag"}, "⏳ 시작 전");
+  if (s.status === "open") return el("span", {class:"stag open", "data-until": s.write_until || ""}, s.write_until ? "⏱ " + fmtLeft(Date.parse(s.write_until) - nowMs()) : "✍ 이어 쓰는 중");
+  if (s.status === "draw") return el("span", {class:"stag draw", "data-until": s.draw_until || ""}, "🎨 표지 그리는 중 " + (s.draw_until ? fmtLeft(Date.parse(s.draw_until) - nowMs()) : ""));
+  return null;
 }
 
-async function renderList(tab){
-  setHeader({title: CFG.SITE_TITLE, meta: "누구나 다음 문단을 이어 쓸 수 있어요",
+async function renderList(tab, my){
+  setHeader({title: CFG.SITE_TITLE, meta: "다 같이 정해진 시간 동안 이어 쓰고, 표지도 함께 그려요",
     chips: [
       el("button", {class:"chip" + (tab==="open"?" on":""), onclick: () => location.hash = "#/"}, "진행 중"),
       el("button", {class:"chip" + (tab==="done"?" on":""), onclick: () => location.hash = "#/done"}, "완성본"),
       admin.on ? el("button", {class:"chip add", onclick: newStory}, "＋ 새 소설") : null
     ]});
-  $("main").replaceChildren(el("div", {class:"empty"}, "불러오는 중…"));
-  const list = (await api.listStories()).filter(s => s.status === tab);
+  if (!$("main").querySelector(".scard")) $("main").replaceChildren(el("div", {class:"empty"}, "불러오는 중…"));
+  const all = await api.listStories();
+  if (stale(my)) return;
+  const list = all.filter(s => tab === "done" ? s.status === "done" : s.status !== "done");
   if (!list.length){
     $("main").replaceChildren(el("div", {class:"empty"},
       tab === "open" ? "진행 중인 소설이 없어요." : "아직 완성된 소설이 없어요.",
       tab === "open" && !admin.on ? el("div", null, "관리자가 새 소설을 열면 여기에 나타나요.") : null));
-    return;
+  } else {
+    $("main").replaceChildren(...list.map(s => {
+      const thumb = el("canvas");
+      if (s.status === "done") coverStrokes(s).then(st => paintCover(thumb, s, st, 54));
+      return el("button", {class:"scard", onclick: () => location.hash = (s.status==="done" ? "#/read/" : "#/s/") + s.id},
+        s.status === "done" ? thumb : null,
+        el("div", {class:"tx"},
+          el("b", null, s.title),
+          el("span", null, storyTag(s),
+            s.status === "done" ? el("span", {style:"color:var(--hot);font-weight:700"}, "♥ " + (s.vote_count || 0) + " · ") : null,
+            s.count + "개 문단" + (s.status === "done" ? " · 완결 " + fmtDate(s.done_at) : ""))));
+    }));
   }
-  $("main").replaceChildren(...list.map(s => el("button", {class:"scard", onclick: () => location.hash = (s.status==="done" ? "#/read/" : "#/s/") + s.id},
-    el("b", null, s.title),
-    el("span", null,
-      s.status === "done" ? el("span", {class:"heart"}, "♥ " + (s.vote_count || 0) + " · ") : null,
-      s.count + "개 문단 · " + (s.status === "done" ? "완결 " + fmtDate(s.done_at) : "시작 " + fmtDate(s.created_at))))));
+  // 남은 시간 갱신, 단계가 바뀌면 목록 새로고침
+  every(1000, () => {
+    document.querySelectorAll(".stag[data-until]").forEach(t => {
+      const u = t.getAttribute("data-until"); if (!u) return;
+      const left = Date.parse(u) - nowMs();
+      t.textContent = (t.classList.contains("draw") ? "🎨 표지 그리는 중 " : "⏱ ") + fmtLeft(left);
+    });
+  });
+  if (tab === "open") every(8000, () => { if (!document.hidden && !document.querySelector(".dim")) renderList(tab, my).catch(() => {}); });
+}
+
+/* 큰 타이머 띠 */
+function timerBanner(story){
+  const b = el("div", {class:"banner"});
+  const big = el("b"), txt = el("span");
+  b.append(big, txt);
+  const paint = () => {
+    if (story.status === "wait"){
+      b.className = "banner wait"; big.textContent = story.write_minutes + ":00";
+      txt.textContent = "시작 전 · 관리자가 시작하면 " + story.write_minutes + "분 동안 다 같이 이어 써요";
+      return;
+    }
+    const until = story.status === "draw" ? story.draw_until : story.write_until;
+    const left = Date.parse(until) - nowMs();
+    big.textContent = fmtLeft(left);
+    b.className = "banner" + (story.status === "draw" ? " draw" : "") + (left <= 60000 ? " hot" : "");
+    txt.textContent = story.status === "draw"
+      ? (left > 0 ? "표지 그리기 · " + (story.painter_count || 0) + "명 참여 중 · 모두에게 똑같이 보여요" : "그리기 마감 중…")
+      : (left > 0 ? "남은 시간 · 끝나면 다 같이 표지를 그려요" : "마감 중… 곧 표지 그리기로 넘어가요");
+  };
+  paint();
+  return {node: b, paint};
 }
 
 function pieceView(p, idx){
   return el("div", {class:"piece", "data-id": p.id},
     el("div", {class:"bub"}, p.body),
     el("div", {class:"by"},
+      admin.on ? el("button", {class:"ed", onclick: () => editPiece(p)}, "고치기") : null,
       admin.on ? el("button", {class:"del", onclick: async () => {
         if (!(await confirmBox("이 문단을 지울까요?", "“" + p.body.slice(0, 40) + (p.body.length > 40 ? "…" : "") + "” — " + p.nickname + "\n지운 문단은 되살릴 수 없어요.", "지우기"))) return;
         if (await admin.run(pw => api.deletePiece(pw, p.id))) { toast("지웠어요."); render(); }
@@ -388,36 +775,35 @@ function pieceView(p, idx){
       el("span", null, "— " + (idx === 0 ? "첫 문장" : (idx + 1)) + " · " + p.nickname)));
 }
 
-async function renderStory(id){
+async function renderStory(id, my){
   const story = await api.getStory(id);
+  if (stale(my)) return;
   if (!story){ $("main").replaceChildren(el("div", {class:"empty"}, "없는 소설이에요. 지워졌을 수 있어요.")); setHeader({title:CFG.SITE_TITLE, back:"#/"}); return; }
+  if (story.status === "draw") return renderDraw(story, my);
+
   let pieces = await api.getPieces(id, 0);
+  if (stale(my)) return;
   const people = () => new Set(pieces.map(p => p.nickname)).size;
-  const metaText = () => (story.status === "done" ? "완결 · " : "") + people() + "명 참여 · " + pieces.length + "개 문단";
+  const metaText = () => ({wait:"시작 전 · ", done:"완결 · "}[story.status] || "") + people() + "명 참여 · " + pieces.length + "개 문단";
   setHeader({title: story.title, back: story.status === "done" ? "#/done" : "#/", meta: metaText()});
 
-  const feed = el("div");
-  const tail = el("div");
+  let banner = null;
+  if (story.status === "wait" || (story.status === "open" && story.write_until)){
+    banner = timerBanner(story); $("bannerSlot").replaceChildren(banner.node);
+    every(250, banner.paint);
+  }
+
+  const feed = el("div"), tail = el("div");
   const draw = () => {
     feed.replaceChildren(...pieces.map(pieceView));
-    tail.replaceChildren(story.status === "open"
-      ? el("div", {class:"turn"}, pieces.length ? "— 다음 문단을 기다리는 중 · 누구나 이어 쓸 수 있어요 —" : "— 첫 문장을 기다리는 중 —")
+    tail.replaceChildren(
+      story.status === "open" ? el("div", {class:"turn"}, pieces.length ? "— 다음 문단을 기다리는 중 · 누구나 이어 쓸 수 있어요 —" : "— 첫 문장을 기다리는 중 —")
+      : story.status === "wait" ? el("div", {class:"turn", style:"color:var(--sub)"}, "— 시작하면 여기에 이어 쓸 수 있어요 —")
       : el("div", {class:"donebox"}, "완결된 이야기예요.", el("div", {class:"row"},
-          el("button", {class:"pbtn", onclick: () => location.hash = "#/read/" + story.id}, "책처럼 이어 읽기"))));
-    const m = $("hdr").querySelector(".meta"); if (m) m.textContent = metaText();
+          el("button", {class:"pbtn", onclick: () => location.hash = "#/read/" + story.id}, "표지와 함께 읽기"))));
+    const m = $("hmeta"); if (m) m.textContent = metaText();
   };
-  const bar = admin.on ? el("div", {class:"adminbar"}, el("span", null, "관리자"),
-    story.status === "open"
-      ? el("button", {class:"abtn", onclick: async () => {
-          if (!(await confirmBox("완결할까요?", "완결하면 더 이상 이어 쓸 수 없고 '완성본'으로 옮겨져요. 나중에 다시 열 수 있어요.", "완결하기"))) return;
-          if (await admin.run(pw => api.setStatus(pw, story.id, "done"))) { toast("완결했어요."); render(); }
-        }}, "완결하기")
-      : el("button", {class:"abtn", onclick: async () => { if (await admin.run(pw => api.setStatus(pw, story.id, "open"))) { toast("다시 열었어요."); render(); } }}, "다시 열기"),
-    el("button", {class:"abtn red", onclick: async () => {
-      if (!(await confirmBox("소설 전체를 지울까요?", "“" + story.title + "”와 문단 " + pieces.length + "개가 모두 지워지고 되살릴 수 없어요.", "모두 지우기"))) return;
-      if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/"; }
-    }}, "소설 지우기")) : null;
-  $("main").replaceChildren(...[bar, feed, tail].filter(Boolean));
+  $("main").replaceChildren(...[admin.on ? adminBar(story, pieces.length) : null, feed, tail].filter(Boolean));
   draw();
 
   if (story.status === "open") $("composeSlot").replaceChildren(composer(story, async p => {
@@ -425,21 +811,30 @@ async function renderStory(id){
     draw(); window.scrollTo(0, document.body.scrollHeight);
   }));
 
-  // 다른 사람이 쓴 글 / 완결을 8초마다 확인
-  pollTimer = setInterval(async () => {
-    if (document.hidden) return;
+  // 3초마다: 다른 사람 글, 단계 변화(시작/마감/완결)
+  let busy = false;
+  every(3000, async () => {
+    if (document.hidden || busy || document.querySelector(".dim")) return;
+    busy = true;
     try {
+      const s2 = await api.getStory(story.id);
+      if (stale(my)) return;
+      if (!s2 || s2.status !== story.status || s2.write_until !== story.write_until || s2.title !== story.title){ render(); return; }
       const last = pieces.length ? pieces[pieces.length - 1].id : 0;
       const more = await api.getPieces(story.id, last);
-      const s2 = await api.getStory(story.id);
-      if (!s2 || s2.status !== story.status) { render(); return; }
+      if (stale(my)) return;
       if (more.length){
         const nearBottom = window.innerHeight + window.scrollY > document.body.scrollHeight - 120;
         pieces = pieces.concat(more.filter(m => !pieces.some(x => x.id === m.id))); draw();
         if (nearBottom) window.scrollTo(0, document.body.scrollHeight);
       }
-    } catch(e){}
-  }, 8000);
+    } catch(e){} finally { busy = false; }
+  });
+  // 시간이 다 되면 바로 확인
+  if (story.status === "open" && story.write_until){
+    let fired = false;
+    every(500, () => { if (!fired && nowMs() > Date.parse(story.write_until) + GRACE_MS + 500){ fired = true; render(); } });
+  }
 }
 
 function composer(story, onAdded){
@@ -447,12 +842,12 @@ function composer(story, onAdded){
   const ta = el("textarea", {maxlength:MAX, rows:1, placeholder:"이야기를 이어 쓰세요…", "aria-label":"이어 쓸 내용"});
   const cnt = el("div", {class:"cnt"}, "0 / " + MAX + "자");
   const send = el("button", {class:"send", "aria-label":"이어 붙이기", disabled:true}, "↑");
+  let busy = false;
   const update = () => {
     ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 180) + "px";
-    const n = ta.value.length; cnt.textContent = n + " / " + MAX + "자"; cnt.classList.toggle("over", n >= MAX);
+    const n = ta.value.length; cnt.textContent = n + " / " + MAX + "자" + (story.write_until ? " · 시간이 끝나면 자동으로 마감돼요" : ""); cnt.classList.toggle("over", n >= MAX);
     send.disabled = busy || !ta.value.trim();
   };
-  let busy = false;
   ta.addEventListener("input", update);
   nick.addEventListener("change", () => store.set("relay_nick", nick.value.trim()));
   send.addEventListener("click", async () => {
@@ -466,39 +861,199 @@ function composer(story, onAdded){
       ta.value = ""; await onAdded(p); toast("이어 붙였어요!");
     } catch(e){
       toast(e.message);
-      if (/완결/.test(e.message)) render();
+      if (/이어 쓸 수 없/.test(e.message)) render();
     } finally { busy = false; update(); }
   });
+  update();
   return el("div", {class:"compose"},
     el("div", {class:"nick"}, "닉네임", nick),
     el("div", {class:"box"}, ta, send), cnt);
 }
 
-async function renderBook(id){
+/* ---------- 함께 표지 그리기 ---------- */
+async function renderDraw(story, my){
+  setHeader({title: "표지 그리기", back: "#/", meta: story.title});
+  const banner = timerBanner(story); $("bannerSlot").replaceChildren(banner.node);
+  every(250, banner.paint);
+
+  const me = voterId();
+  const board = el("canvas", {class:"board", width: CW, height: CH, "aria-label":"표지 그림판"});
+  const ctx = board.getContext("2d");
+  const layer = document.createElement("canvas"); layer.width = CW; layer.height = CH;
+  const lctx = layer.getContext("2d");
+  let lastId = 0, rev = story.cover_rev || 0, cfg = Object.assign({}, DEFAULT_TITLE, story.cover_title || {});
+  let localCfgAt = 0, ended = false, drawing = null;
+  const known = new Set();
+  let pen = {c: PEN_COLORS[0], w: PEN_SIZES[0].w, e: false};
+
+  const clearLayer = () => { lctx.fillStyle = "#fff"; lctx.fillRect(0, 0, CW, CH); };
+  const repaint = () => {
+    ctx.drawImage(layer, 0, 0);
+    paintTitle(ctx, CW, CH, story.title, cfg);
+    if (drawing) paintStroke(ctx, drawing, 1);
+  };
+  clearLayer(); repaint();
+  ensureFont(cfg.font, repaint);
+
+  async function loadAll(){
+    const list = await api.getStrokes(story.id, 0);
+    clearLayer(); known.clear(); lastId = 0;
+    list.forEach(s => { paintStroke(lctx, s.data, 1); known.add(s.id); lastId = Math.max(lastId, s.id); });
+    repaint();
+  }
+  async function loadNew(){
+    const list = await api.getStrokes(story.id, lastId);
+    let changed = false;
+    list.forEach(s => { if (!known.has(s.id)){ paintStroke(lctx, s.data, 1); known.add(s.id); changed = true; } lastId = Math.max(lastId, s.id); });
+    if (changed) repaint();
+  }
+  await loadAll();
+  if (stale(my)) return;
+
+  /* 손으로 그리기 */
+  const pt = e => { const r = board.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * CW / r.width), Math.round((e.clientY - r.top) * CH / r.height)]; };
+  board.addEventListener("pointerdown", e => {
+    if (ended) return;
+    e.preventDefault(); board.setPointerCapture(e.pointerId);
+    const [x, y] = pt(e);
+    drawing = {c: pen.c, w: pen.w, p: [x, y]}; if (pen.e) drawing.e = 1;
+    repaint();
+  });
+  board.addEventListener("pointermove", e => {
+    if (!drawing) return;
+    const [x, y] = pt(e), p = drawing.p;
+    const dx = x - p[p.length-2], dy = y - p[p.length-1];
+    if (dx*dx + dy*dy < 9) return;
+    p.push(x, y);
+    if (p.length >= 3000){ finish(); drawing = {c: pen.c, w: pen.w, p: [x, y]}; if (pen.e) drawing.e = 1; }
+    repaint();
+  });
+  const finish = () => {
+    if (!drawing) return;
+    const s = drawing; drawing = null;
+    paintStroke(lctx, s, 1); repaint();
+    api.addStroke(story.id, me, s).then(id => { known.add(Number(id)); }).catch(err => { toast(err.message); loadAll().catch(() => {}); });
+  };
+  board.addEventListener("pointerup", finish);
+  board.addEventListener("pointercancel", finish);
+
+  /* 왼쪽 도구 */
+  const colorBtns = PEN_COLORS.concat(["#ffffff"]).map(c => el("button", {class:"cdot", style:"background:" + c, title: c === "#ffffff" ? "흰색" : "색", onclick: () => { pen.c = c; pen.e = false; paintTools(); }}));
+  const sizeBtns = PEN_SIZES.map((s, i) => el("button", {class:"tb", title:s.name, "aria-label":"펜 " + s.name, onclick: () => { pen.w = s.w; paintTools(); }},
+    el("span", {style:"display:block;border-radius:50%;background:currentColor;width:" + [4,9,15][i] + "px;height:" + [4,9,15][i] + "px"})));
+  const eraser = el("button", {class:"tb", title:"지우개", onclick: () => { pen.e = !pen.e; paintTools(); }}, "⌫");
+  const undo = el("button", {class:"tb wide", title:"내가 그린 마지막 선 취소", onclick: async () => {
+    if (ended) return;
+    try { const ok = await api.undoStroke(story.id, me); if (!ok) toast("취소할 내 선이 없어요."); else { rev++; await loadAll(); } }
+    catch(e){ toast(e.message); }
+  }}, "↶ 내 선");
+  function paintTools(){
+    colorBtns.forEach((b, i) => b.classList.toggle("on", !pen.e && PEN_COLORS.concat(["#ffffff"])[i] === pen.c));
+    sizeBtns.forEach((b, i) => b.classList.toggle("on", PEN_SIZES[i].w === pen.w));
+    eraser.classList.toggle("on", pen.e);
+  }
+  paintTools();
+  const side = el("div", {class:"side"},
+    el("div", {class:"colors"}, colorBtns),
+    el("div", {class:"tools"}, sizeBtns, eraser, undo));
+
+  /* 아래: 자동 제목 꾸미기 (모두에게 똑같이) */
+  const tog = el("button", {class:"tog"});
+  const fsel = el("select", {class:"fsel", "aria-label":"제목 글꼴"}, FONTS.map(f => el("option", {value:f.id}, "글꼴: " + f.name)));
+  const posBtns = [["top","위"],["middle","가운데"],["bottom","아래"]].map(([v, t]) => el("button", {class:"chip", "data-v":v, onclick: () => setCfg({pos:v})}, t));
+  const sizeChips = [["s","작게"],["m","보통"],["l","크게"]].map(([v, t]) => el("button", {class:"chip", "data-v":v, onclick: () => setCfg({size:v})}, t));
+  const colChips = Object.entries(TITLE_COLORS).map(([v, c]) => el("button", {class:"tcol", "data-v":v, title:c.name + " 글씨", style:"background:" + c.fill, onclick: () => setCfg({color:v})}));
+  tog.addEventListener("click", () => setCfg({on: !cfg.on}));
+  fsel.addEventListener("change", () => setCfg({font: fsel.value}));
+  function paintPanel(){
+    tog.textContent = cfg.on ? "켜짐" : "꺼짐"; tog.classList.toggle("off", !cfg.on);
+    fsel.value = cfg.font; fsel.disabled = !cfg.on;
+    posBtns.forEach(b => b.classList.toggle("on", b.dataset.v === cfg.pos));
+    sizeChips.forEach(b => b.classList.toggle("on", b.dataset.v === cfg.size));
+    colChips.forEach(b => b.classList.toggle("on", b.dataset.v === cfg.color));
+  }
+  async function setCfg(change){
+    if (ended) return;
+    cfg = Object.assign({}, cfg, change); localCfgAt = Date.now();
+    paintPanel(); repaint(); ensureFont(cfg.font, repaint);
+    try { const v = await api.setCoverTitle(story.id, cfg); if (v && typeof v === "object") { cfg = Object.assign({}, DEFAULT_TITLE, v); paintPanel(); repaint(); } }
+    catch(e){ toast(e.message); }
+  }
+  paintPanel();
+  const panel = el("div", {class:"panel"},
+    el("div", {class:"ph"}, "자동 제목", el("small", null, "누가 바꿔도 모두에게 적용돼요"), tog),
+    fsel,
+    el("div", {class:"prow"}, posBtns, el("span", {style:"width:6px"}), sizeChips),
+    el("div", {class:"prow"}, el("span", {style:"font-size:12px;color:var(--sub)"}, "글씨색"), colChips),
+    el("div", {class:"hint", style:"font-size:12px;color:var(--sub);margin-top:8px"}, "자동 제목을 끄고 손글씨로 써도 돼요. 지우개는 흰색으로 덮어요."));
+
+  const wrapBox = el("div", null, el("div", {class:"drawrow"}, side, el("div", {class:"canvasbox"}, board)), panel);
+  $("main").replaceChildren(...[admin.on ? adminBar(story, 0) : null, wrapBox].filter(Boolean));
+
+  /* 1초마다 다른 사람 그림·제목 설정·남은 시간 맞추기 */
+  let busy = false;
+  every(1000, async () => {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const s2 = await api.getStory(story.id);
+      if (stale(my)) return;
+      if (!s2){ render(); return; }
+      if (s2.status !== "draw"){
+        ended = true; wrapBox.classList.add("ended");
+        toast(s2.status === "done" ? "표지가 완성됐어요!" : "그리기가 끝났어요.");
+        setTimeout(() => { if (!stale(my)) location.hash = s2.status === "done" ? "#/read/" + s2.id : "#/s/" + s2.id; }, 900);
+        return;
+      }
+      story.draw_until = s2.draw_until; story.painter_count = s2.painter_count; story.title = s2.title;
+      if (Date.now() - localCfgAt > 2500 && JSON.stringify(s2.cover_title) !== JSON.stringify(cfg)){
+        cfg = Object.assign({}, DEFAULT_TITLE, s2.cover_title || {}); paintPanel(); ensureFont(cfg.font, repaint);
+      }
+      if ((s2.cover_rev || 0) !== rev){ rev = s2.cover_rev || 0; await loadAll(); }
+      else await loadNew();
+      repaint();
+    } catch(e){} finally { busy = false; }
+  });
+  every(500, () => { if (!ended && nowMs() > Date.parse(story.draw_until) + 400) { wrapBox.classList.add("ended"); } });
+}
+
+/* ---------- 완성본 읽기 (책 표지) ---------- */
+async function renderBook(id, my){
   const story = await api.getStory(id);
+  if (stale(my)) return;
   if (!story){ setHeader({title:CFG.SITE_TITLE, back:"#/done"}); $("main").replaceChildren(el("div", {class:"empty"}, "없는 소설이에요.")); return; }
-  const pieces = await api.getPieces(id, 0);
+  const [pieces, strokes] = await Promise.all([api.getPieces(id, 0), coverStrokes(story)]);
+  if (stale(my)) return;
   const names = [...new Set(pieces.map(p => p.nickname))];
-  setHeader({title: "완성본 읽기", back: "#/done"});
+  setHeader({title: "완성본", back: "#/done"});
+  const cover = el("canvas", {"aria-label": story.title + " 표지"});
   const text = story.title + "\n\n" + pieces.map(p => p.body).join("\n\n") + "\n\n함께 쓴 사람: " + names.join(", ");
+  const bookText = el("div", {class:"book", id:"bookText"},
+    el("h2", null, story.title),
+    el("div", {class:"bm"}, (story.status === "done" ? "완결 " + fmtDate(story.done_at) : "진행 중") + " · " + pieces.length + "개 문단"),
+    ...pieces.map(p => el("p", null, p.body)),
+    el("div", {class:"credit"}, "함께 쓴 사람 · " + (names.join(", ") || "없음")));
   $("main").replaceChildren(
-    el("div", {class:"book"},
-      el("h2", null, story.title),
-      el("div", {class:"bm"}, (story.status === "done" ? "완결 " + fmtDate(story.done_at) : "진행 중") + " · " + pieces.length + "개 문단"),
-      ...pieces.map(p => el("p", null, p.body)),
-      el("div", {class:"credit"}, "함께 쓴 사람 · " + (names.join(", ") || "없음"))),
-    story.status === "done" ? voteBox(story) : null,
+    el("div", {class:"shelf"}, cover,
+      el("div", {class:"sm"}, "글 " + names.length + "명 · 그림 " + (story.painter_count || 0) + "명" + (story.status === "done" ? " · " + fmtDate(story.done_at) + " 완결" : "")),
+      el("div", {class:"row"},
+        story.status === "done" ? voteBox(story) : null,
+        el("button", {class:"openbtn", onclick: () => bookText.scrollIntoView({behavior:"smooth"})}, "책 펼치기"))),
+    bookText,
     el("div", {class:"row"},
       el("button", {class:"gbtn", onclick: async () => {
         try { await navigator.clipboard.writeText(text); toast("전체 글을 복사했어요."); }
         catch(e){ toast("복사가 막혀 있어요. 글을 길게 눌러 직접 복사해 주세요."); }
       }}, "전체 글 복사"),
-      el("button", {class:"gbtn", onclick: () => location.hash = "#/s/" + story.id}, "누가 썼는지 보기")));
+      el("button", {class:"gbtn", onclick: () => location.hash = "#/s/" + story.id}, admin.on ? "문단 고치기" : "누가 썼는지 보기"),
+      admin.on ? el("button", {class:"gbtn", onclick: () => editTitle(story)}, "제목 고치기") : null));
+  const size = () => Math.min(280, window.innerWidth * .76);
+  paintCover(cover, story, strokes, size());
 }
 
 function voteBox(story){
-  let voted = false, count = story.vote_count || 0, busy = false;
-  const btn = el("button", {class:"vote", disabled:true});
+  let voted = false, count = story.vote_count || 0, busy = true;
+  const btn = el("button", {class:"heartbtn", disabled:true});
   const draw = () => {
     btn.classList.toggle("on", voted);
     btn.textContent = (voted ? "♥ " : "♡ ") + count;
@@ -512,12 +1067,11 @@ function voteBox(story){
     catch(e){ toast(e.message); }
     finally { busy = false; draw(); }
   });
-  draw(); btn.disabled = true;
+  draw();
   api.myVotes(voterId())
     .then(ids => { voted = ids.includes(Number(story.id)); })
     .catch(() => {})
     .finally(() => { busy = false; draw(); });
-  busy = true;
   return btn;
 }
 
