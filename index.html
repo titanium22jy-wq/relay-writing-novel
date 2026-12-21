@@ -121,6 +121,39 @@
   .book .credit{font:13px/1.7 var(--sans);color:#8a7a62;border-top:1px solid #e6d9bf;margin-top:22px;padding-top:12px}
   .row{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 
+  /* 그림 장 탭 (시안 A) */
+  .pnav{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .pnav .arw{width:44px;height:40px;border-radius:12px;border:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-size:22px;color:var(--ink);flex:none}
+  .pnav .arw:disabled{opacity:.35}
+  .pnav .arw.add{background:var(--accent);color:#fff}
+  .pnav .plabel{flex:1;text-align:center;font-size:13px;font-weight:700}
+  .pnav .plabel small{display:block;font-weight:400;font-size:11px;color:var(--sub)}
+  .illus{margin:22px auto;text-align:center}
+  .illus canvas{width:min(100%,340px);aspect-ratio:3/4;border-radius:4px;box-shadow:0 4px 14px rgba(0,0,0,.18);background:#fff}
+  .illus figcaption{font:12px var(--sans);color:#8a7a62;margin-top:6px}
+
+  /* 통계 (시안 A: 기록 카드) */
+  .bigs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .bigs div{background:#fff;border-radius:12px;padding:12px 6px;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .bigs b{display:block;font-size:22px}.bigs span{font-size:11px;color:var(--sub)}
+  .sec{font-size:13px;font-weight:800;color:#3a4256;margin:18px 2px 8px}
+  .stc{background:#fff;border-radius:14px;margin-bottom:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .rec{display:flex;gap:10px;align-items:center}
+  .rec .ic{font-size:24px;width:30px;text-align:center;flex:none}
+  .rec .rt{flex:1;min-width:0}.rec .rt b{font-size:14px;display:block}.rec .rt span{font-size:12px;color:var(--sub);word-break:keep-all}
+  .rec .rv{font-weight:800;color:var(--accent);font-size:15px;text-align:right;flex:none}
+  .rec .rv span{display:block;font-size:12px;color:var(--sub);font-weight:700}
+  .elist{margin-top:10px;border-top:1px solid #f0f2f7;padding-top:6px}
+  .erow{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed #eef0f5}
+  .erow em{font-style:normal;color:#e07a1f;font-size:12px;text-align:right}
+  .rhead{font-size:12px;color:var(--sub);margin-bottom:4px}
+  .rank{display:flex;align-items:center;gap:8px;font-size:14px;padding:7px 0;border-bottom:1px solid #f0f2f7}
+  .rank i{font-style:normal;width:22px;text-align:center;color:var(--sub)}
+  .rank em{margin-left:auto;font-style:normal;color:var(--sub);font-size:12px}
+  .srow{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:7px 0;border-bottom:1px solid #f0f2f7}
+  .srow span{color:var(--sub)}
+  .snote{font-size:12px;color:var(--sub);line-height:1.7;margin:6px 2px 10px}
+
   footer{text-align:center;padding:14px;font-size:12px;color:var(--faint)}
   footer button{border:0;background:none;color:var(--faint);text-decoration:underline;font-size:12px}
 
@@ -156,7 +189,7 @@ const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_KEY;
 document.title = CFG.SITE_TITLE;
 
 /* 표지 그림판 기준 크기 (화면에 맞춰 늘고 줄어듦) */
-const CW = 600, CH = 800;
+const CW = 600, CH = 800, MAX_PAGES = 10;   /* 표지 포함 최대 장수 */
 const PEN_COLORS = ["#1d2433","#e0466b","#ff9f43","#ffd34d","#8bc98b","#2e9e6b","#6ab7ff","#4a5bdc","#9b59d0","#8b5a2b"];
 const PEN_SIZES = [{w:4, label:"•", name:"가늘게"}, {w:12, label:"●", name:"보통"}, {w:30, label:"⬤", name:"굵게"}];
 const FONTS = [
@@ -196,6 +229,11 @@ function friendly(msg){
   if (/완결된 소설만 추천/.test(msg)) return "완결된 소설만 추천할 수 있어요.";
   if (/표지를 그리는 시간이 아닙/.test(msg)) return "표지 그리는 시간이 끝났어요.";
   if (/그림 정보가 올바르지/.test(msg)) return "선이 너무 길어요. 조금 나눠서 그려 주세요.";
+  if (/없는 그림 장/.test(msg)) return "없는 그림 장이에요.";
+  if (/삽화는 \d+장까지/.test(msg)) return "삽화는 9장까지 넣을 수 있어요. (표지 포함 10장)";
+  if (/add_page/.test(msg)) return "삽화 추가 기능이 아직 준비되지 않았어요. 6번 SQL을 먼저 실행해 주세요.";
+  if (/add_stroke2|undo_stroke2|admin_create_story3|admin_set_options|page_count|page_painters|strokes\.page|column .*page/.test(msg))
+    return "새 기능(그림 여러 장·통계)이 아직 준비되지 않았어요. 5번 SQL을 먼저 실행해 주세요.";
   if (/toggle_vote|my_votes/.test(msg)) return "추천 기능이 아직 준비되지 않았어요. 3번 SQL을 먼저 실행해 주세요.";
   if (/tick_story|tick_all|add_stroke|undo_stroke|set_cover_title|admin_create_story2|admin_set_minutes|admin_update_piece|admin_update_title|strokes|write_until|cover_title/.test(msg))
     return "새 기능(타이머·표지)이 아직 준비되지 않았어요. 4번 SQL을 먼저 실행해 주세요.";
@@ -228,6 +266,12 @@ function remoteApi(){
     return data;
   }
   const rpc = (fn, args) => req("rpc/" + fn, {method:"POST", body: JSON.stringify(args || {})});
+  let strokeCols = "id,data,page";
+  // 5번 SQL 전이면 예전 함수로 (가능한 경우만)
+  const newer = async (fn, args, oldFn, oldArgs, ok) => {
+    try { return await rpc(fn, args); }
+    catch(e){ if (/5번 SQL/.test(e.message) && ok) return rpc(oldFn, oldArgs); throw e; }
+  };
   return {
     async listStories(){
       try { syncClock(await rpc("tick_all")); } catch(e){}
@@ -252,20 +296,37 @@ function remoteApi(){
     async getStrokes(id, after){
       let all = [], last = Number(after||0);
       for (let i = 0; i < 20; i++){
-        const r = await req("strokes?select=id,data&story_id=eq." + Number(id) + "&deleted=is.false&id=gt." + last + "&order=id.asc&limit=1000");
+        let r;
+        try { r = await req("strokes?select=" + strokeCols + "&story_id=eq." + Number(id) + "&deleted=is.false&id=gt." + last + "&order=id.asc&limit=1000"); }
+        catch(e){ if (strokeCols !== "id,data" && /5번 SQL/.test(e.message)){ strokeCols = "id,data"; i--; continue; } throw e; }
         all = all.concat(r);
         if (r.length < 1000) break;
         last = r[r.length - 1].id;
       }
       return all;
     },
-    addStroke(sid, author, data){ return rpc("add_stroke", {p_story:Number(sid), p_author:author, p_data:data}); },
-    undoStroke(sid, author){ return rpc("undo_stroke", {p_story:Number(sid), p_author:author}); },
+    addStroke(sid, author, data, page){ page = page || 0;
+      return newer("add_stroke2", {p_story:Number(sid), p_author:author, p_page:page, p_data:data}, "add_stroke", {p_story:Number(sid), p_author:author, p_data:data}, page === 0); },
+    undoStroke(sid, author, page){ page = page || 0;
+      return newer("undo_stroke2", {p_story:Number(sid), p_author:author, p_page:page}, "undo_stroke", {p_story:Number(sid), p_author:author}, page === 0); },
+    addPage(sid, from){ return rpc("add_page", {p_story:Number(sid), p_from:Number(from)}); },
+    async getAllPieces(){
+      let all = [], last = 0;
+      for (let i = 0; i < 200; i++){
+        const r = await req("pieces?select=id,story_id,nickname,body&id=gt." + last + "&order=id.asc&limit=1000");
+        all = all.concat(r); if (r.length < 1000) break; last = r[r.length - 1].id;
+      }
+      return all;
+    },
     setCoverTitle(sid, t){ return rpc("set_cover_title", {p_story:Number(sid), p:t}); },
     adminCheck(pw){ return rpc("admin_check", {pw}); },
-    createStory(pw, title, nick, body, wm, dm){ return rpc("admin_create_story2", {pw, p_title:title, p_nickname:nick, p_body:body, p_write_minutes:wm, p_draw_minutes:dm}); },
+    createStory(pw, title, nick, body, wm, dm, pages){ pages = pages || 1;
+      return newer("admin_create_story3", {pw, p_title:title, p_nickname:nick, p_body:body, p_write_minutes:wm, p_draw_minutes:dm, p_pages:pages},
+        "admin_create_story2", {pw, p_title:title, p_nickname:nick, p_body:body, p_write_minutes:wm, p_draw_minutes:dm}, pages === 1); },
     setStatus(pw, sid, st){ return rpc("admin_set_status", {pw, p_story:Number(sid), p_status:st}); },
-    setMinutes(pw, sid, wm, dm){ return rpc("admin_set_minutes", {pw, p_story:Number(sid), p_write:wm, p_draw:dm}); },
+    setOptions(pw, sid, wm, dm, pages){ pages = pages || 1;
+      return newer("admin_set_options", {pw, p_story:Number(sid), p_write:wm, p_draw:dm, p_pages:pages},
+        "admin_set_minutes", {pw, p_story:Number(sid), p_write:wm, p_draw:dm}, pages === 1); },
     updatePiece(pw, pid, body){ return rpc("admin_update_piece", {pw, p_piece:Number(pid), p_body:body}); },
     updateTitle(pw, sid, title){ return rpc("admin_update_title", {pw, p_story:Number(sid), p_title:title}); },
     deletePiece(pw, pid){ return rpc("admin_delete_piece", {pw, p_piece:Number(pid)}); },
@@ -280,14 +341,15 @@ function remoteApi(){
 
 /* ---------- 체험 모드 저장소 (이 기기에만) ---------- */
 function demoApi(){
-  const K = "relay_demo_v2", PW = "demo";
+  const K = "relay_demo_v3", PW = "demo";
   const iso = t => new Date(t).toISOString();
   function norm(s){
     return Object.assign({write_minutes:7, draw_minutes:3, write_until:null, draw_until:null,
-      cover_title:Object.assign({}, DEFAULT_TITLE), cover_rev:0, painter_count:0, vote_count:0, done_at:null}, s);
+      cover_title:Object.assign({}, DEFAULT_TITLE), cover_rev:0, painter_count:0, vote_count:0, done_at:null,
+      page_count:1, page_painters:{}, started_at:null, write_ended_at:null}, s);
   }
   function seedStrokes(sid, d){
-    const add = (data, who) => d.strokes.push({id: ++d.seq, story_id: sid, author: who, data, deleted:false});
+    const add = (data, who, page) => d.strokes.push({id: ++d.seq, story_id: sid, author: who, data, deleted:false, page: page || 0});
     const sky = []; for (let y = 30; y < 560; y += 26) sky.push(0, y, 600, y);
     add({c:"#6ab7ff", w:30, p:sky}, "seed-aaaaaaaaaaaaaaaa");
     const sea = []; for (let y = 560; y < 800; y += 26) sea.push(0, y, 600, y);
@@ -297,6 +359,11 @@ function demoApi(){
     add({c:"#ffd34d", w:30, p:[450,160]}, "seed-bbbbbbbbbbbbbbbb");
     add({c:"#ffffff", w:12, p:[120,300,250,240,380,300,250,360,120,300]}, "seed-cccccccccccccccc");
     add({c:"#1d2433", w:12, p:[180,270,190,260]}, "seed-cccccccccccccccc");
+    // 삽화 1: 등대
+    add({c:"#ffd34d", w:30, p:[0,700,600,700,600,740,0,740]}, "seed-dddddddddddddddd", 1);
+    add({c:"#e0466b", w:30, p:[300,640,300,300]}, "seed-dddddddddddddddd", 1);
+    add({c:"#1d2433", w:12, p:[260,300,340,300,300,240,260,300]}, "seed-dddddddddddddddd", 1);
+    add({c:"#ff9f43", w:12, p:[340,270,560,200]}, "seed-eeeeeeeeeeeeeeee", 1);
   }
   function load(){
     try { const d = JSON.parse(store.get(K)); if (d && d.stories) return d; } catch(e){}
@@ -304,7 +371,8 @@ function demoApi(){
     const d = {seq: 10, votes: [], strokes: [], stories: [
       norm({id:3, title:"새벽 기차의 마지막 칸", status:"wait", created_at: iso(now)}),
       norm({id:2, title:"비 오는 날의 우체통", status:"open", created_at: iso(now), write_until: iso(now + 7*60000)}),
-      norm({id:1, title:"고양이 섬의 마지막 여름", status:"done", created_at: iso(now), done_at: iso(now), painter_count:3,
+      norm({id:1, title:"고양이 섬의 마지막 여름", status:"done", created_at: iso(now), done_at: iso(now), painter_count:5,
+            page_count:2, page_painters:{"0":3, "1":2}, started_at: iso(now - 30*60000), write_ended_at: iso(now - 30*60000 + 4*60000 + 12000),
             cover_title:{on:true, font:"jua", pos:"top", size:"l", color:"white"}})
     ], pieces: [
       {id:1, story_id:1, nickname:"소금빵", body:"섬에 남은 사람은 등대지기 할머니 한 명뿐이었다.", created_at: iso(now)},
@@ -324,6 +392,7 @@ function demoApi(){
     const t = Date.now();
     if (s.status === "open" && s.write_until && t > Date.parse(s.write_until) + GRACE_MS){
       s.status = "draw"; s.draw_until = iso(Date.parse(s.write_until) + s.draw_minutes*60000);
+      if (!s.write_ended_at) s.write_ended_at = s.write_until;
     }
     if (s.status === "draw" && s.draw_until && t > Date.parse(s.draw_until) + GRACE_MS){
       s.status = "done"; s.done_at = s.draw_until;
@@ -331,6 +400,10 @@ function demoApi(){
   }
   function get(d, sid){ const s = d.stories.find(x => x.id === Number(sid)); if (s){ Object.assign(s, norm(s)); tick(s); } return s; }
   const painters = (d, sid) => new Set(d.strokes.filter(x => x.story_id === sid && !x.deleted).map(x => x.author)).size;
+  function pagePainters(d, s){
+    const m = {}; d.strokes.filter(x => x.story_id === s.id && !x.deleted).forEach(x => { (m[x.page||0] = m[x.page||0] || new Set()).add(x.author); });
+    s.page_painters = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.size])); s.painter_count = painters(d, s.id);
+  }
   function mustDraw(d, sid){ const s = get(d, sid); if (!s || s.status !== "draw"){ save(d); throw new Error(friendly("표지를 그리는 시간이 아닙")); } return s; }
   return {
     async listStories(){ const d = load(); d.stories.forEach(s => get(d, s.id)); save(d);
@@ -344,24 +417,36 @@ function demoApi(){
       const p = {id: ++d.seq, story_id: s.id, nickname: nickname.trim(), body: body.trim(), created_at: iso(Date.now())};
       d.pieces.push(p); save(d); return wait(p);
     },
-    async getStrokes(id, after){ return wait(load().strokes.filter(x => x.story_id === Number(id) && !x.deleted && x.id > (after||0)).map(x => ({id:x.id, data:x.data}))); },
-    async addStroke(sid, author, data){
+    async getStrokes(id, after){ return wait(load().strokes.filter(x => x.story_id === Number(id) && !x.deleted && x.id > (after||0)).map(x => ({id:x.id, data:x.data, page:x.page||0}))); },
+    async getAllPieces(){ return wait(load().pieces.slice().sort((a,b)=>a.id-b.id)); },
+    async addPage(sid, from){
       const d = load(); const s = mustDraw(d, sid);
-      if (!Array.isArray(data.p) || data.p.length > 6000) throw new Error(friendly("그림 정보가 올바르지"));
-      const x = {id: ++d.seq, story_id: s.id, author, data, deleted:false}; d.strokes.push(x);
-      s.painter_count = painters(d, s.id); save(d); return wait(x.id);
+      if (s.page_count === Number(from)){
+        if (s.page_count >= MAX_PAGES){ save(d); throw new Error(friendly("삽화는 9장까지")); }
+        s.page_count++;
+      }
+      save(d); return wait(s.page_count);
     },
-    async undoStroke(sid, author){
+    async addStroke(sid, author, data, page){
+      page = page || 0;
       const d = load(); const s = mustDraw(d, sid);
-      const mine = d.strokes.filter(x => x.story_id === s.id && x.author === author && !x.deleted);
+      if (page < 0 || page >= s.page_count){ save(d); throw new Error(friendly("없는 그림 장")); }
+      if (!Array.isArray(data.p) || data.p.length > 6000) throw new Error(friendly("그림 정보가 올바르지"));
+      const x = {id: ++d.seq, story_id: s.id, author, data, deleted:false, page}; d.strokes.push(x);
+      pagePainters(d, s); save(d); return wait(x.id);
+    },
+    async undoStroke(sid, author, page){
+      page = page || 0;
+      const d = load(); const s = mustDraw(d, sid);
+      const mine = d.strokes.filter(x => x.story_id === s.id && x.author === author && (x.page||0) === page && !x.deleted);
       if (!mine.length){ save(d); return wait(false); }
-      mine[mine.length-1].deleted = true; s.cover_rev++; s.painter_count = painters(d, s.id); save(d); return wait(true);
+      mine[mine.length-1].deleted = true; s.cover_rev++; pagePainters(d, s); save(d); return wait(true);
     },
     async setCoverTitle(sid, t){ const d = load(); const s = mustDraw(d, sid); s.cover_title = Object.assign({}, DEFAULT_TITLE, t); save(d); return wait(s.cover_title); },
     async adminCheck(pw){ return wait(pw === PW); },
-    async createStory(pw, title, nick, body, wm, dm){
+    async createStory(pw, title, nick, body, wm, dm, pages){
       guard(pw); const d = load();
-      const s = norm({id: ++d.seq, title: title.trim(), status:"wait", created_at: iso(Date.now()), write_minutes: wm, draw_minutes: dm});
+      const s = norm({id: ++d.seq, title: title.trim(), status:"wait", created_at: iso(Date.now()), write_minutes: wm, draw_minutes: dm, page_count: pages || 1});
       d.stories.push(s);
       if (body.trim()) d.pieces.push({id: ++d.seq, story_id: s.id, nickname: nick.trim(), body: body.trim(), created_at: iso(Date.now())});
       save(d); return wait(s.id);
@@ -369,16 +454,19 @@ function demoApi(){
     async setStatus(pw, sid, st){
       guard(pw); const d = load(); const s = get(d, sid); const t = Date.now();
       if (s){
-        if (st === "open"){ s.status = "open"; s.done_at = null; s.draw_until = null; s.write_until = iso(t + s.write_minutes*60000); }
+        if (st === "open"){ s.status = "open"; s.done_at = null; s.draw_until = null; s.write_until = iso(t + s.write_minutes*60000); s.started_at = iso(t); s.write_ended_at = null; }
+        if ((st === "draw" || st === "done") && s.status === "open") s.write_ended_at = iso(t);
         if (st === "draw"){ s.status = "draw"; s.done_at = null; s.write_until = iso(Math.min(s.write_until ? Date.parse(s.write_until) : t, t)); s.draw_until = iso(t + s.draw_minutes*60000); }
         if (st === "done"){ if (s.status === "draw") s.draw_until = iso(t); s.status = "done"; s.done_at = iso(t); }
-        if (st === "wait"){ s.status = "wait"; s.done_at = s.write_until = s.draw_until = null; }
+        if (st === "wait"){ s.status = "wait"; s.done_at = s.write_until = s.draw_until = s.started_at = s.write_ended_at = null; }
       }
       save(d); return wait(null);
     },
-    async setMinutes(pw, sid, wm, dm){
+    async setOptions(pw, sid, wm, dm, pages){
       guard(pw); const d = load(); const s = get(d, sid);
       if (s){
+        const used = d.strokes.filter(x => x.story_id === s.id && !x.deleted).reduce((m, x) => Math.max(m, (x.page||0) + 1), 1);
+        s.page_count = Math.max(pages || 1, used);
         if (s.status === "open" && s.write_until) s.write_until = iso(Date.parse(s.write_until) + (wm - s.write_minutes)*60000);
         if (s.status === "draw" && s.draw_until) s.draw_until = iso(Date.parse(s.draw_until) + (dm - s.draw_minutes)*60000);
         s.write_minutes = wm; s.draw_minutes = dm;
@@ -528,14 +616,24 @@ function paintCover(canvas, story, strokes, cssW){
   const W = Math.round(cssW * dpr), H = Math.round(W * CH / CW);
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d"), k = W / CW;
-  if (strokes && strokes.length){ ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); strokes.forEach(s => paintStroke(ctx, s.data || s, k)); }
+  strokes = (strokes || []).filter(s => !(s.page > 0));
+  if (strokes.length){ ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H); strokes.forEach(s => paintStroke(ctx, s.data || s, k)); }
   else blankCover(ctx, W, H, story);
   const cfg = story.cover_title || DEFAULT_TITLE;
   paintTitle(ctx, W, H, story.title, (strokes && strokes.length) ? cfg : Object.assign({}, cfg, {on:true, color:"white"}));
   ensureFont(cfg.font, () => paintCover(canvas, story, strokes, cssW));
 }
+/* 삽화 한 장 그리기 */
+function paintPage(canvas, strokes, cssW){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(cssW * dpr), H = Math.round(W * CH / CW);
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d"), k = W / CW;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+  (strokes || []).forEach(s => paintStroke(ctx, s.data || s, k));
+}
 const strokeCache = {};
-async function coverStrokes(story){
+async function allStrokes(story){
   if (strokeCache[story.id] && strokeCache[story.id].rev === story.cover_rev) return strokeCache[story.id].list;
   const list = await api.getStrokes(story.id, 0).catch(() => []);
   strokeCache[story.id] = {rev: story.cover_rev, list};
@@ -583,7 +681,7 @@ async function newStory(){
     const n = el("input", {maxlength:NICK_MAX, placeholder:"첫 문장 쓴 사람", value: store.get("relay_nick") || ""});
     const b = el("textarea", {maxlength:MAX, placeholder:"첫 문장 (비워 두면 첫 문장도 방문자가 씁니다)"});
     const wm = numField("이어 쓰는 시간(분)", store.get("relay_wmin") || CFG.WRITE_MINUTES, 1, 180, "시작 버튼을 누른 뒤부터");
-    const dm = numField("표지 그리는 시간(분)", store.get("relay_dmin") || CFG.DRAW_MINUTES, 1, 60, "글 마감 뒤 바로 이어서");
+    const dm = numField("그림 그리는 시간(분)", store.get("relay_dmin") || CFG.DRAW_MINUTES, 1, 60, "글 마감 뒤 바로 이어서");
     return el("div", {class:"dlg"}, el("h3", null, "새 소설 만들기"),
       el("label", null, "제목"), t, el("label", null, "닉네임"), n, el("label", null, "첫 문장"), b,
       el("div", {class:"two"}, wm.box, dm.box),
@@ -592,29 +690,30 @@ async function newStory(){
           if (!t.value.trim()) return toast("제목을 적어 주세요.");
           if (b.value.trim() && !n.value.trim()) return toast("첫 문장을 쓴 사람의 닉네임을 적어 주세요.");
           close({title:t.value, nick:n.value, body:b.value,
-                 wm: clampInt(wm.inp.value, 1, 180, CFG.WRITE_MINUTES), dm: clampInt(dm.inp.value, 1, 60, CFG.DRAW_MINUTES)});
+                 wm: clampInt(wm.inp.value, 1, 180, CFG.WRITE_MINUTES), dm: clampInt(dm.inp.value, 1, 60, CFG.DRAW_MINUTES),
+                 pages: 1});
         }}, "만들기")));
   });
   if (!v) return;
-  store.set("relay_wmin", String(v.wm)); store.set("relay_dmin", String(v.dm));
+  store.set("relay_wmin", String(v.wm)); store.set("relay_dmin", String(v.dm)); 
   let id;
-  if (await admin.run(async pw => { id = await api.createStory(pw, v.title, v.nick, v.body, v.wm, v.dm); })){
+  if (await admin.run(async pw => { id = await api.createStory(pw, v.title, v.nick, v.body, v.wm, v.dm, v.pages); })){
     toast("만들었어요. 사람들이 모이면 '시작하기'를 눌러 주세요.");
     location.hash = "#/s/" + id;
   }
 }
 
-async function editMinutes(story){
+async function editOptions(story){
   const v = await dialog(close => {
     const wm = numField("이어 쓰는 시간(분)", story.write_minutes || CFG.WRITE_MINUTES, 1, 180);
-    const dm = numField("표지 그리는 시간(분)", story.draw_minutes || CFG.DRAW_MINUTES, 1, 60);
-    return el("div", {class:"dlg"}, el("h3", null, "시간 설정"),
+    const dm = numField("그림 그리는 시간(분)", story.draw_minutes || CFG.DRAW_MINUTES, 1, 60);
+    return el("div", {class:"dlg"}, el("h3", null, "설정"),
       el("p", null, "진행 중이면 남은 시간도 바꾼 만큼 늘거나 줄어요."),
       el("div", {class:"two"}, wm.box, dm.box),
       el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
-        el("button", {class:"pbtn", onclick: () => close({wm: clampInt(wm.inp.value, 1, 180, 7), dm: clampInt(dm.inp.value, 1, 60, 3)})}, "저장")));
+        el("button", {class:"pbtn", onclick: () => close({wm: clampInt(wm.inp.value, 1, 180, 7), dm: clampInt(dm.inp.value, 1, 60, 3), pages: story.page_count || 1})}, "저장")));
   });
-  if (v && await admin.run(pw => api.setMinutes(pw, story.id, v.wm, v.dm))) { toast("시간을 바꿨어요."); render(); }
+  if (v && await admin.run(pw => api.setOptions(pw, story.id, v.wm, v.dm, v.pages))) { toast("설정을 바꿨어요."); render(); }
 }
 async function editTitle(story){
   const v = await dialog(close => {
@@ -648,10 +747,10 @@ function adminBar(story, pieceCount){
   };
   return el("div", {class:"adminbar"}, el("span", null, "관리자"),
     S === "wait" ? el("button", {class:"abtn go", onclick: set("open", "시작했어요! " + story.write_minutes + "분 동안 이어 써요.")}, "▶ 시작하기") : null,
-    S === "open" ? el("button", {class:"abtn", onclick: set("draw", "글을 마감했어요. 표지를 그려요!", ["지금 마감할까요?", "더 이상 이어 쓸 수 없고, 바로 " + story.draw_minutes + "분 동안 표지 그리기가 시작돼요.", "마감하기"])}, "지금 마감") : null,
+    S === "open" ? el("button", {class:"abtn", onclick: set("draw", "글을 마감했어요. 표지를 그려요!", ["지금 마감할까요?", "더 이상 이어 쓸 수 없고, 바로 " + story.draw_minutes + "분 동안 표지 그리기가 시작돼요. 삽화는 그리면서 → 로 더할 수 있어요.", "마감하기"])}, "지금 마감") : null,
     S === "draw" ? el("button", {class:"abtn", onclick: set("done", "완결했어요.", ["그림을 끝낼까요?", "지금 그림으로 표지를 확정하고 완결해요.", "끝내기"])}, "그림 끝내기") : null,
     S === "done" ? el("button", {class:"abtn", onclick: set("open", "다시 열었어요.", ["다시 열까요?", story.write_minutes + "분 타이머가 새로 시작돼요. 표지 그림은 그대로 남아요.", "다시 열기"])}, "다시 열기") : null,
-    S !== "done" ? el("button", {class:"abtn", onclick: () => editMinutes(story)}, "⏱ 시간") : null,
+    S !== "done" ? el("button", {class:"abtn", onclick: () => editOptions(story)}, "⚙ 설정") : null,
     el("button", {class:"abtn", onclick: () => editTitle(story)}, "제목 고치기"),
     el("button", {class:"abtn red", onclick: async () => {
       if (!(await confirmBox("소설 전체를 지울까요?", "“" + story.title + "”와 문단 " + pieceCount + "개, 표지 그림이 모두 지워지고 되살릴 수 없어요.", "모두 지우기"))) return;
@@ -685,6 +784,7 @@ async function render(){
   try {
     if (parts[0] === "s" && parts[1]) await renderStory(parts[1], my);
     else if (parts[0] === "read" && parts[1]) await renderBook(parts[1], my);
+    else if (parts[0] === "stats") await renderStats(my);
     else await renderList(parts[0] === "done" ? "done" : "open", my);
   } catch(e){
     if (my !== renderSeq) return;
@@ -697,7 +797,7 @@ const stale = my => my !== renderSeq;
 function storyTag(s){
   if (s.status === "wait") return el("span", {class:"stag"}, "⏳ 시작 전");
   if (s.status === "open") return el("span", {class:"stag open", "data-until": s.write_until || ""}, s.write_until ? "⏱ " + fmtLeft(Date.parse(s.write_until) - nowMs()) : "✍ 이어 쓰는 중");
-  if (s.status === "draw") return el("span", {class:"stag draw", "data-until": s.draw_until || ""}, "🎨 표지 그리는 중 " + (s.draw_until ? fmtLeft(Date.parse(s.draw_until) - nowMs()) : ""));
+  if (s.status === "draw") return el("span", {class:"stag draw", "data-until": s.draw_until || ""}, "🎨 그림 그리는 중 " + (s.draw_until ? fmtLeft(Date.parse(s.draw_until) - nowMs()) : ""));
   return null;
 }
 
@@ -706,7 +806,8 @@ async function renderList(tab, my){
     chips: [
       el("button", {class:"chip" + (tab==="open"?" on":""), onclick: () => location.hash = "#/"}, "진행 중"),
       el("button", {class:"chip" + (tab==="done"?" on":""), onclick: () => location.hash = "#/done"}, "완성본"),
-      admin.on ? el("button", {class:"chip add", onclick: newStory}, "＋ 새 소설") : null
+      admin.on ? el("button", {class:"chip add", onclick: newStory}, "＋ 새 소설") : null,
+      admin.on ? el("button", {class:"chip add", onclick: () => location.hash = "#/stats"}, "📊 통계") : null
     ]});
   if (!$("main").querySelector(".scard")) $("main").replaceChildren(el("div", {class:"empty"}, "불러오는 중…"));
   const all = await api.listStories();
@@ -719,7 +820,7 @@ async function renderList(tab, my){
   } else {
     $("main").replaceChildren(...list.map(s => {
       const thumb = el("canvas");
-      if (s.status === "done") coverStrokes(s).then(st => paintCover(thumb, s, st, 54));
+      if (s.status === "done") allStrokes(s).then(st => paintCover(thumb, s, st, 54));
       return el("button", {class:"scard", onclick: () => location.hash = (s.status==="done" ? "#/read/" : "#/s/") + s.id},
         s.status === "done" ? thumb : null,
         el("div", {class:"tx"},
@@ -734,7 +835,7 @@ async function renderList(tab, my){
     document.querySelectorAll(".stag[data-until]").forEach(t => {
       const u = t.getAttribute("data-until"); if (!u) return;
       const left = Date.parse(u) - nowMs();
-      t.textContent = (t.classList.contains("draw") ? "🎨 표지 그리는 중 " : "⏱ ") + fmtLeft(left);
+      t.textContent = (t.classList.contains("draw") ? "🎨 그림 그리는 중 " : "⏱ ") + fmtLeft(left);
     });
   });
   if (tab === "open") every(8000, () => { if (!document.hidden && !document.querySelector(".dim")) renderList(tab, my).catch(() => {}); });
@@ -756,8 +857,9 @@ function timerBanner(story){
     big.textContent = fmtLeft(left);
     b.className = "banner" + (story.status === "draw" ? " draw" : "") + (left <= 60000 ? " hot" : "");
     txt.textContent = story.status === "draw"
-      ? (left > 0 ? "표지 그리기 · " + (story.painter_count || 0) + "명 참여 중 · 모두에게 똑같이 보여요" : "그리기 마감 중…")
-      : (left > 0 ? "남은 시간 · 끝나면 다 같이 표지를 그려요" : "마감 중… 곧 표지 그리기로 넘어가요");
+      ? (left > 0 ? ((story.page_count || 1) > 1 ? "그림 " + story.page_count + "장 · " + (story.painter_count || 0) + "명 참여 중 · ← → 로 장을 옮겨요"
+                                                 : "표지 그리기 · " + (story.painter_count || 0) + "명 참여 중 · → 를 누르면 삽화가 생겨요") : "그리기 마감 중…")
+      : (left > 0 ? "남은 시간 · 끝나면 다 같이 표지를 그려요" : "마감 중… 곧 그림 그리기로 넘어가요");
   };
   paint();
   return {node: b, paint};
@@ -870,54 +972,86 @@ function composer(story, onAdded){
     el("div", {class:"box"}, ta, send), cnt);
 }
 
-/* ---------- 함께 표지 그리기 ---------- */
+/* ---------- 함께 그림 그리기 (표지 + 삽화) ---------- */
+const pageName = i => i === 0 ? "표지" : "삽화 " + i;
 async function renderDraw(story, my){
+  let pages = Math.max(1, Math.min(MAX_PAGES, story.page_count || 1));
   setHeader({title: "표지 그리기", back: "#/", meta: story.title});
   const banner = timerBanner(story); $("bannerSlot").replaceChildren(banner.node);
   every(250, banner.paint);
 
   const me = voterId();
-  const board = el("canvas", {class:"board", width: CW, height: CH, "aria-label":"표지 그림판"});
+  const board = el("canvas", {class:"board", width: CW, height: CH, "aria-label":"그림판"});
   const ctx = board.getContext("2d");
-  const layer = document.createElement("canvas"); layer.width = CW; layer.height = CH;
-  const lctx = layer.getContext("2d");
+  const layers = Array.from({length: MAX_PAGES}, () => { const c = document.createElement("canvas"); c.width = CW; c.height = CH; return c; });
+  let cur = 0;
   let lastId = 0, rev = story.cover_rev || 0, cfg = Object.assign({}, DEFAULT_TITLE, story.cover_title || {});
-  let localCfgAt = 0, ended = false, drawing = null;
+  let localCfgAt = 0, ended = false, drawing = null, drawingPage = 0;
   const known = new Set();
   let pen = {c: PEN_COLORS[0], w: PEN_SIZES[0].w, e: false};
 
-  const clearLayer = () => { lctx.fillStyle = "#fff"; lctx.fillRect(0, 0, CW, CH); };
+  const clearLayers = () => layers.forEach(c => { const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, CW, CH); });
   const repaint = () => {
-    ctx.drawImage(layer, 0, 0);
-    paintTitle(ctx, CW, CH, story.title, cfg);
-    if (drawing) paintStroke(ctx, drawing, 1);
+    ctx.drawImage(layers[cur], 0, 0);
+    if (cur === 0) paintTitle(ctx, CW, CH, story.title, cfg);
+    if (drawing && drawingPage === cur) paintStroke(ctx, drawing, 1);
   };
-  clearLayer(); repaint();
+  const putStroke = s => { const pg = Math.min(MAX_PAGES - 1, Math.max(0, s.page || 0)); paintStroke(layers[pg].getContext("2d"), s.data, 1); };
+  clearLayers(); repaint();
   ensureFont(cfg.font, repaint);
 
   async function loadAll(){
     const list = await api.getStrokes(story.id, 0);
-    clearLayer(); known.clear(); lastId = 0;
-    list.forEach(s => { paintStroke(lctx, s.data, 1); known.add(s.id); lastId = Math.max(lastId, s.id); });
+    clearLayers(); known.clear(); lastId = 0;
+    list.forEach(s => { putStroke(s); known.add(s.id); lastId = Math.max(lastId, s.id); });
     repaint();
   }
   async function loadNew(){
     const list = await api.getStrokes(story.id, lastId);
     let changed = false;
-    list.forEach(s => { if (!known.has(s.id)){ paintStroke(lctx, s.data, 1); known.add(s.id); changed = true; } lastId = Math.max(lastId, s.id); });
+    list.forEach(s => { if (!known.has(s.id)){ putStroke(s); known.add(s.id); changed = true; } lastId = Math.max(lastId, s.id); });
     if (changed) repaint();
   }
   await loadAll();
   if (stale(my)) return;
 
+  /* 장 옮기기: ← 표지 · 삽화 → (마지막 장에서 → 를 누르면 삽화가 한 장 생김) */
+  const prevBtn = el("button", {class:"arw", "aria-label":"앞 장"}, "‹");
+  const nextBtn = el("button", {class:"arw", "aria-label":"다음 장"}, "›");
+  const plabel = el("div", {class:"plabel"});
+  const navRow = el("div", {class:"pnav"}, prevBtn, plabel, nextBtn);
+  let adding = false;
+  const goPage = i => { cur = i; paintTabs(); paintPanel(); repaint(); };
+  function paintTabs(){
+    const n = (story.page_painters || {})[String(cur)] || 0;
+    plabel.replaceChildren((cur === 0 ? "📕 " : "🖼 ") + pageName(cur) + (n ? " · " + n + "명" : ""),
+      el("small", null, pages > 1 ? (cur + 1) + " / " + pages + "장" : "→ 를 누르면 삽화가 한 장 생겨요"));
+    prevBtn.disabled = cur === 0;
+    const atEnd = cur === pages - 1;
+    nextBtn.classList.toggle("add", atEnd);
+    nextBtn.textContent = atEnd ? "＋" : "›";
+    nextBtn.setAttribute("aria-label", atEnd ? "삽화 한 장 더하기" : "다음 장");
+    nextBtn.disabled = ended || (atEnd && pages >= MAX_PAGES) || adding;
+    nextBtn.title = atEnd && pages >= MAX_PAGES ? "삽화는 9장까지예요" : "";
+  }
+  prevBtn.addEventListener("click", () => { if (cur > 0) goPage(cur - 1); });
+  nextBtn.addEventListener("click", async () => {
+    if (cur < pages - 1) return goPage(cur + 1);
+    if (pages >= MAX_PAGES || adding || ended) return;
+    adding = true; paintTabs();
+    try { pages = Math.max(1, Math.min(MAX_PAGES, await api.addPage(story.id, pages))); story.page_count = pages; banner.paint(); goPage(pages - 1); toast("삽화 " + (pages - 1) + " 장으로 왔어요."); }
+    catch(e){ toast(e.message); }
+    finally { adding = false; paintTabs(); }
+  });
+  paintTabs();
+
   /* 손으로 그리기 */
   const pt = e => { const r = board.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * CW / r.width), Math.round((e.clientY - r.top) * CH / r.height)]; };
+  const begin = (x, y) => { drawing = {c: pen.c, w: pen.w, p: [x, y]}; if (pen.e) drawing.e = 1; drawingPage = cur; };
   board.addEventListener("pointerdown", e => {
     if (ended) return;
     e.preventDefault(); board.setPointerCapture(e.pointerId);
-    const [x, y] = pt(e);
-    drawing = {c: pen.c, w: pen.w, p: [x, y]}; if (pen.e) drawing.e = 1;
-    repaint();
+    const [x, y] = pt(e); begin(x, y); repaint();
   });
   board.addEventListener("pointermove", e => {
     if (!drawing) return;
@@ -925,30 +1059,31 @@ async function renderDraw(story, my){
     const dx = x - p[p.length-2], dy = y - p[p.length-1];
     if (dx*dx + dy*dy < 9) return;
     p.push(x, y);
-    if (p.length >= 3000){ finish(); drawing = {c: pen.c, w: pen.w, p: [x, y]}; if (pen.e) drawing.e = 1; }
+    if (p.length >= 3000){ finish(); begin(x, y); }
     repaint();
   });
   const finish = () => {
     if (!drawing) return;
-    const s = drawing; drawing = null;
-    paintStroke(lctx, s, 1); repaint();
-    api.addStroke(story.id, me, s).then(id => { known.add(Number(id)); }).catch(err => { toast(err.message); loadAll().catch(() => {}); });
+    const s = drawing, page = drawingPage; drawing = null;
+    paintStroke(layers[page].getContext("2d"), s, 1); repaint();
+    api.addStroke(story.id, me, s, page).then(id => { known.add(Number(id)); }).catch(err => { toast(err.message); loadAll().catch(() => {}); });
   };
   board.addEventListener("pointerup", finish);
   board.addEventListener("pointercancel", finish);
 
   /* 왼쪽 도구 */
-  const colorBtns = PEN_COLORS.concat(["#ffffff"]).map(c => el("button", {class:"cdot", style:"background:" + c, title: c === "#ffffff" ? "흰색" : "색", onclick: () => { pen.c = c; pen.e = false; paintTools(); }}));
+  const ALL_COLORS = PEN_COLORS.concat(["#ffffff"]);
+  const colorBtns = ALL_COLORS.map(c => el("button", {class:"cdot", style:"background:" + c, title: c === "#ffffff" ? "흰색" : "색", onclick: () => { pen.c = c; pen.e = false; paintTools(); }}));
   const sizeBtns = PEN_SIZES.map((s, i) => el("button", {class:"tb", title:s.name, "aria-label":"펜 " + s.name, onclick: () => { pen.w = s.w; paintTools(); }},
     el("span", {style:"display:block;border-radius:50%;background:currentColor;width:" + [4,9,15][i] + "px;height:" + [4,9,15][i] + "px"})));
   const eraser = el("button", {class:"tb", title:"지우개", onclick: () => { pen.e = !pen.e; paintTools(); }}, "⌫");
-  const undo = el("button", {class:"tb wide", title:"내가 그린 마지막 선 취소", onclick: async () => {
+  const undo = el("button", {class:"tb wide", title:"이 장에서 내가 그린 마지막 선 취소", onclick: async () => {
     if (ended) return;
-    try { const ok = await api.undoStroke(story.id, me); if (!ok) toast("취소할 내 선이 없어요."); else { rev++; await loadAll(); } }
+    try { const ok = await api.undoStroke(story.id, me, cur); if (!ok) toast("이 장에는 취소할 내 선이 없어요."); else { rev++; await loadAll(); } }
     catch(e){ toast(e.message); }
   }}, "↶ 내 선");
   function paintTools(){
-    colorBtns.forEach((b, i) => b.classList.toggle("on", !pen.e && PEN_COLORS.concat(["#ffffff"])[i] === pen.c));
+    colorBtns.forEach((b, i) => b.classList.toggle("on", !pen.e && ALL_COLORS[i] === pen.c));
     sizeBtns.forEach((b, i) => b.classList.toggle("on", PEN_SIZES[i].w === pen.w));
     eraser.classList.toggle("on", pen.e);
   }
@@ -957,7 +1092,7 @@ async function renderDraw(story, my){
     el("div", {class:"colors"}, colorBtns),
     el("div", {class:"tools"}, sizeBtns, eraser, undo));
 
-  /* 아래: 자동 제목 꾸미기 (모두에게 똑같이) */
+  /* 아래: 자동 제목 꾸미기 (표지에서만) */
   const tog = el("button", {class:"tog"});
   const fsel = el("select", {class:"fsel", "aria-label":"제목 글꼴"}, FONTS.map(f => el("option", {value:f.id}, "글꼴: " + f.name)));
   const posBtns = [["top","위"],["middle","가운데"],["bottom","아래"]].map(([v, t]) => el("button", {class:"chip", "data-v":v, onclick: () => setCfg({pos:v})}, t));
@@ -965,12 +1100,20 @@ async function renderDraw(story, my){
   const colChips = Object.entries(TITLE_COLORS).map(([v, c]) => el("button", {class:"tcol", "data-v":v, title:c.name + " 글씨", style:"background:" + c.fill, onclick: () => setCfg({color:v})}));
   tog.addEventListener("click", () => setCfg({on: !cfg.on}));
   fsel.addEventListener("change", () => setCfg({font: fsel.value}));
+  const titlePanel = el("div", {class:"panel"},
+    el("div", {class:"ph"}, "자동 제목", el("small", null, "누가 바꿔도 모두에게 적용돼요"), tog),
+    fsel,
+    el("div", {class:"prow"}, posBtns, el("span", {style:"width:6px"}), sizeChips),
+    el("div", {class:"prow"}, el("span", {style:"font-size:12px;color:var(--sub)"}, "글씨색"), colChips),
+    el("div", {class:"hint", style:"font-size:12px;color:var(--sub);margin-top:8px"}, "자동 제목을 끄고 손글씨로 써도 돼요. 지우개는 흰색으로 덮어요."));
+  const pageNote = el("div", {class:"panel", style:"font-size:13px;color:var(--sub)"}, "자동 제목은 표지에만 들어가요 · 삽화는 완성본 본문 사이에 들어가요");
   function paintPanel(){
     tog.textContent = cfg.on ? "켜짐" : "꺼짐"; tog.classList.toggle("off", !cfg.on);
     fsel.value = cfg.font; fsel.disabled = !cfg.on;
     posBtns.forEach(b => b.classList.toggle("on", b.dataset.v === cfg.pos));
     sizeChips.forEach(b => b.classList.toggle("on", b.dataset.v === cfg.size));
     colChips.forEach(b => b.classList.toggle("on", b.dataset.v === cfg.color));
+    titlePanel.hidden = cur !== 0; pageNote.hidden = cur === 0;
   }
   async function setCfg(change){
     if (ended) return;
@@ -980,14 +1123,10 @@ async function renderDraw(story, my){
     catch(e){ toast(e.message); }
   }
   paintPanel();
-  const panel = el("div", {class:"panel"},
-    el("div", {class:"ph"}, "자동 제목", el("small", null, "누가 바꿔도 모두에게 적용돼요"), tog),
-    fsel,
-    el("div", {class:"prow"}, posBtns, el("span", {style:"width:6px"}), sizeChips),
-    el("div", {class:"prow"}, el("span", {style:"font-size:12px;color:var(--sub)"}, "글씨색"), colChips),
-    el("div", {class:"hint", style:"font-size:12px;color:var(--sub);margin-top:8px"}, "자동 제목을 끄고 손글씨로 써도 돼요. 지우개는 흰색으로 덮어요."));
 
-  const wrapBox = el("div", null, el("div", {class:"drawrow"}, side, el("div", {class:"canvasbox"}, board)), panel);
+  const wrapBox = el("div", null,
+    el("div", {class:"drawrow"}, side, el("div", {class:"canvasbox"}, board, navRow)),
+    titlePanel, pageNote);
   $("main").replaceChildren(...[admin.on ? adminBar(story, 0) : null, wrapBox].filter(Boolean));
 
   /* 1초마다 다른 사람 그림·제목 설정·남은 시간 맞추기 */
@@ -1001,11 +1140,13 @@ async function renderDraw(story, my){
       if (!s2){ render(); return; }
       if (s2.status !== "draw"){
         ended = true; wrapBox.classList.add("ended");
-        toast(s2.status === "done" ? "표지가 완성됐어요!" : "그리기가 끝났어요.");
+        toast(s2.status === "done" ? "그림이 완성됐어요!" : "그리기가 끝났어요.");
         setTimeout(() => { if (!stale(my)) location.hash = s2.status === "done" ? "#/read/" + s2.id : "#/s/" + s2.id; }, 900);
         return;
       }
+      if ((s2.page_count || 1) !== pages){ pages = Math.max(1, Math.min(MAX_PAGES, s2.page_count || 1)); story.page_count = pages; if (cur > pages - 1) cur = pages - 1; }
       story.draw_until = s2.draw_until; story.painter_count = s2.painter_count; story.title = s2.title;
+      story.page_painters = s2.page_painters || {}; paintTabs();
       if (Date.now() - localCfgAt > 2500 && JSON.stringify(s2.cover_title) !== JSON.stringify(cfg)){
         cfg = Object.assign({}, DEFAULT_TITLE, s2.cover_title || {}); paintPanel(); ensureFont(cfg.font, repaint);
       }
@@ -1017,21 +1158,37 @@ async function renderDraw(story, my){
   every(500, () => { if (!ended && nowMs() > Date.parse(story.draw_until) + 400) { wrapBox.classList.add("ended"); } });
 }
 
-/* ---------- 완성본 읽기 (책 표지) ---------- */
+/* ---------- 완성본 읽기 (책 표지 + 본문 사이 삽화) ---------- */
 async function renderBook(id, my){
   const story = await api.getStory(id);
   if (stale(my)) return;
   if (!story){ setHeader({title:CFG.SITE_TITLE, back:"#/done"}); $("main").replaceChildren(el("div", {class:"empty"}, "없는 소설이에요.")); return; }
-  const [pieces, strokes] = await Promise.all([api.getPieces(id, 0), coverStrokes(story)]);
+  const [pieces, strokes] = await Promise.all([api.getPieces(id, 0), allStrokes(story)]);
   if (stale(my)) return;
+  const byPage = Array.from({length: MAX_PAGES}, () => []);
+  strokes.forEach(s => byPage[Math.min(MAX_PAGES - 1, Math.max(0, s.page || 0))].push(s));
+  const illus = byPage.map((_, i) => i).filter(i => i > 0 && byPage[i].length);
   const names = [...new Set(pieces.map(p => p.nickname))];
   setHeader({title: "완성본", back: "#/done"});
   const cover = el("canvas", {"aria-label": story.title + " 표지"});
   const text = story.title + "\n\n" + pieces.map(p => p.body).join("\n\n") + "\n\n함께 쓴 사람: " + names.join(", ");
+
+  // 삽화를 본문 사이에 고르게 넣기
+  const P = pieces.length, K = illus.length;
+  const after = illus.map((pg, j) => ({pg, no: j + 1, at: P ? Math.max(1, Math.round((j + 1) * P / (K + 1))) : 0}));
+  const figs = [];
+  const figure = a => { const c = el("canvas", {"aria-label": "삽화 " + a.no}); figs.push([c, a.pg]); return el("figure", {class:"illus"}, c, el("figcaption", null, "삽화 " + a.no)); };
+  const body = [];
+  after.filter(a => a.at === 0).forEach(a => body.push(figure(a)));
+  pieces.forEach((p, i) => {
+    body.push(el("p", null, p.body));
+    after.filter(a => a.at === i + 1).forEach(a => body.push(figure(a)));
+  });
+
   const bookText = el("div", {class:"book", id:"bookText"},
     el("h2", null, story.title),
-    el("div", {class:"bm"}, (story.status === "done" ? "완결 " + fmtDate(story.done_at) : "진행 중") + " · " + pieces.length + "개 문단"),
-    ...pieces.map(p => el("p", null, p.body)),
+    el("div", {class:"bm"}, (story.status === "done" ? "완결 " + fmtDate(story.done_at) : "진행 중") + " · " + pieces.length + "개 문단" + (K ? " · 삽화 " + K + "장" : "")),
+    ...body,
     el("div", {class:"credit"}, "함께 쓴 사람 · " + (names.join(", ") || "없음")));
   $("main").replaceChildren(
     el("div", {class:"shelf"}, cover,
@@ -1048,11 +1205,146 @@ async function renderBook(id, my){
       el("button", {class:"gbtn", onclick: () => location.hash = "#/s/" + story.id}, admin.on ? "문단 고치기" : "누가 썼는지 보기"),
       admin.on ? el("button", {class:"gbtn", onclick: () => editTitle(story)}, "제목 고치기") : null,
       admin.on ? el("button", {class:"gbtn", style:"color:var(--danger);border-color:#f0c9c9", onclick: async () => {
-        if (!(await confirmBox("이 소설을 지울까요?", "“" + story.title + "”의 문단 " + pieces.length + "개, 표지 그림, 추천이 모두 지워지고 되살릴 수 없어요.\n남기고 싶으면 먼저 '전체 글 복사'를 해 두세요.", "지우기"))) return;
+        if (!(await confirmBox("이 소설을 지울까요?", "“" + story.title + "”의 문단 " + pieces.length + "개, 그림, 추천이 모두 지워지고 되살릴 수 없어요.\n남기고 싶으면 먼저 '전체 글 복사'를 해 두세요.", "지우기"))) return;
         if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/done"; }
       }}, "소설 지우기") : null));
-  const size = () => Math.min(280, window.innerWidth * .76);
-  paintCover(cover, story, strokes, size());
+  paintCover(cover, story, byPage[0], Math.min(280, window.innerWidth * .76));
+  const fw = Math.min(340, window.innerWidth - 90);
+  figs.forEach(([c, pg]) => paintPage(c, byPage[pg], fw));
+}
+
+/* ---------- 관리자 통계 (시안 A: 기록 카드) ---------- */
+const num = n => Number(n || 0).toLocaleString("ko-KR");
+const clen = s => [...String(s || "")].length;
+function fmtDur(ms){
+  const t = Math.round(Math.max(0, ms) / 1000), m = Math.floor(t / 60), s = t % 60;
+  return m ? m + "분" + (s ? " " + s + "초" : "") : s + "초";
+}
+function fmtWhen(iso){
+  const d = new Date(iso); const h = d.getHours();
+  return (d.getMonth()+1) + "월 " + d.getDate() + "일 " + (h < 12 ? "오전 " : "오후 ") + ((h % 12) || 12) + ":" + String(d.getMinutes()).padStart(2, "0");
+}
+function recCard(icon, title, sub, value, valueSub, extra){
+  return el("div", {class:"stc"},
+    el("div", {class:"rec"},
+      el("span", {class:"ic"}, icon),
+      el("div", {class:"rt"}, el("b", null, title), el("span", null, sub)),
+      el("div", {class:"rv"}, value, valueSub ? el("span", null, valueSub) : null)),
+    extra || null);
+}
+async function renderStats(my){
+  setHeader({title: "📊 통계", back: "#/", meta: "관리자만 볼 수 있어요"});
+  if (!admin.on){
+    $("main").replaceChildren(el("div", {class:"empty"}, "관리자만 볼 수 있어요.", el("br"), el("br"),
+      el("button", {class:"pbtn", onclick: () => admin.login()}, "관리자 들어가기")));
+    return;
+  }
+  $("main").replaceChildren(el("div", {class:"empty"}, "기록을 모으는 중…"));
+  const [stories, pieces] = await Promise.all([api.listStories(), api.getAllPieces()]);
+  if (stale(my)) return;
+
+  // 소설별
+  const S = stories.map(s => {
+    const ps = pieces.filter(p => p.story_id === s.id);
+    const dur = s.started_at && s.write_ended_at ? Date.parse(s.write_ended_at) - Date.parse(s.started_at) : null;
+    const planned = (s.write_minutes || 7) * 60000;
+    return Object.assign({}, s, {
+      chars: ps.reduce((a, p) => a + clen(p.body), 0), paras: ps.length,
+      people: new Set(ps.map(p => p.nickname)).size,
+      dur, early: dur != null && dur < planned - 1500 ? planned - dur : 0
+    });
+  });
+  // 사람별 (같은 닉네임 = 같은 사람)
+  const P = {};
+  let longest = null;
+  pieces.forEach(p => {
+    const k = p.nickname, n = clen(p.body);
+    const r = P[k] || (P[k] = {name:k, chars:0, paras:0, stories:new Set()});
+    r.chars += n; r.paras++; r.stories.add(p.story_id);
+    if (!longest || n > longest.n) longest = {n, name:k, story_id:p.story_id};
+  });
+  const people = Object.values(P);
+  const titleOf = id => (stories.find(s => s.id === id) || {}).title || "지운 소설";
+  const top = (arr, f) => arr.length ? arr.reduce((a, b) => f(b) > f(a) ? b : a) : null;
+  const low = (arr, f) => arr.length ? arr.reduce((a, b) => f(b) < f(a) ? b : a) : null;
+
+  const totalChars = S.reduce((a, s) => a + s.chars, 0);
+  const timed = S.filter(s => s.dur != null);
+  const earlyList = timed.filter(s => s.early > 0).sort((a, b) => Date.parse(b.write_ended_at) - Date.parse(a.write_ended_at));
+  const withText = S.filter(s => s.paras > 0);
+
+  const out = [];
+  out.push(el("div", {class:"bigs"},
+    el("div", null, el("b", null, num(S.length)), el("span", null, "소설")),
+    el("div", null, el("b", null, num(pieces.length)), el("span", null, "문단")),
+    el("div", null, el("b", null, num(totalChars)), el("span", null, "글자"))));
+
+  /* 소설 기록 */
+  out.push(el("div", {class:"sec"}, "🏆 소설 기록"));
+  if (!withText.length) out.push(el("div", {class:"stc", style:"color:var(--sub);font-size:13px"}, "아직 글이 있는 소설이 없어요."));
+  else {
+    const L = top(withText, s => s.chars);
+    out.push(recCard("📏", "가장 긴 소설", L.title, num(L.chars) + "자", L.paras + "문단"));
+    const M = top(withText, s => s.paras);
+    if (M.id !== L.id) out.push(recCard("🧱", "문단이 가장 많은 소설", M.title, M.paras + "문단", num(M.chars) + "자"));
+    const Sh = low(withText, s => s.chars);
+    if (withText.length > 1) out.push(recCard("🪶", "가장 짧은 소설", Sh.title, num(Sh.chars) + "자", Sh.paras + "문단"));
+    if (timed.length){
+      const F = low(timed, s => s.dur);
+      out.push(recCard("⚡", "가장 빨리 끝난 소설", F.title, fmtDur(F.dur), F.early ? fmtDur(F.early) + " 일찍 마감" : "시간 다 씀"));
+      if (timed.length > 1){
+        const Sl = top(timed, s => s.dur);
+        out.push(recCard("🐢", "가장 오래 쓴 소설", Sl.title, fmtDur(Sl.dur), (Sl.write_minutes || 7) + "분 설정"));
+      }
+      const avgEarly = earlyList.length ? earlyList.reduce((a, s) => a + s.early, 0) / earlyList.length : 0;
+      out.push(recCard("⏰", "일찍 마감한 소설 " + earlyList.length + "편",
+        earlyList.length ? "마지막: " + fmtWhen(earlyList[0].write_ended_at) : "아직 없어요",
+        earlyList.length ? "평균 " + fmtDur(avgEarly) : "-", earlyList.length ? "일찍" : null,
+        earlyList.length ? el("div", {class:"elist"}, earlyList.map(s =>
+          el("div", {class:"erow"}, el("span", null, s.title),
+            el("em", null, fmtWhen(s.write_ended_at) + " 마감 · " + fmtDur(s.early) + " 일찍")))) : null));
+    }
+    const G = top(withText, s => s.people);
+    out.push(recCard("👥", "가장 많이 모인 소설", G.title, G.people + "명"));
+    const V = top(S.filter(s => s.status === "done"), s => s.vote_count || 0);
+    if (V && (V.vote_count || 0) > 0) out.push(recCard("♥", "추천을 가장 많이 받은 소설", V.title, "♥ " + V.vote_count));
+    const D = top(S, s => s.painter_count || 0);
+    if (D && (D.painter_count || 0) > 0) out.push(recCard("🎨", "그림을 가장 많이 함께 그린 소설", D.title, D.painter_count + "명", (D.page_count || 1) + "장"));
+  }
+
+  /* 사람 기록 */
+  out.push(el("div", {class:"sec"}, "✍ 사람 기록"));
+  if (!people.length) out.push(el("div", {class:"stc", style:"color:var(--sub);font-size:13px"}, "아직 쓴 사람이 없어요."));
+  else {
+    const medals = ["🥇","🥈","🥉","4","5"];
+    const ranked = people.slice().sort((a, b) => b.chars - a.chars).slice(0, 5);
+    out.push(el("div", {class:"stc"}, el("div", {class:"rhead"}, "가장 많이 쓴 사람 (글자 수)"),
+      ranked.map((r, i) => el("div", {class:"rank"}, el("i", null, medals[i]), r.name,
+        el("em", null, num(r.chars) + "자 · 소설 " + r.stories.size + "편")))));
+    out.push(recCard("📜", "가장 긴 문단", longest.name + " · " + titleOf(longest.story_id), num(longest.n) + "자"));
+    const Pm = top(people, r => r.paras);
+    out.push(recCard("🧩", "문단을 가장 많이 쓴 사람", Pm.name, Pm.paras + "문단"));
+    const Ps = top(people, r => r.stories.size);
+    out.push(recCard("📚", "가장 많은 소설에 참여한 사람", Ps.name, Ps.stories.size + "편"));
+  }
+
+  /* 전체 요약 */
+  out.push(el("div", {class:"sec"}, "📋 전체 요약"));
+  const avg = (arr, f) => arr.length ? arr.reduce((a, x) => a + f(x), 0) / arr.length : 0;
+  const rows = [
+    ["진행 중 / 완결", S.filter(s => s.status !== "done").length + "편 / " + S.filter(s => s.status === "done").length + "편"],
+    ["쓴 사람 (닉네임)", people.length + "명"],
+    ["소설 하나 평균 길이", withText.length ? num(Math.round(avg(withText, s => s.chars))) + "자 · " + avg(withText, s => s.paras).toFixed(1) + "문단" : "-"],
+    ["문단 하나 평균 길이", pieces.length ? num(Math.round(totalChars / pieces.length)) + "자" : "-"],
+    ["소설 하나 평균 참여자", withText.length ? avg(withText, s => s.people).toFixed(1) + "명" : "-"],
+    ["평균 쓴 시간", timed.length ? fmtDur(avg(timed, s => s.dur)) + " (" + timed.length + "편 기준)" : "기록 없음"],
+    ["일찍 마감한 비율", timed.length ? Math.round(earlyList.length / timed.length * 100) + "% (" + earlyList.length + "/" + timed.length + "편)" : "기록 없음"]
+  ];
+  out.push(el("div", {class:"stc"}, rows.map(([k, v]) => el("div", {class:"srow"}, el("span", null, k), el("b", null, v)))));
+  out.push(el("div", {class:"snote"},
+    "· 쓴 시간·일찍 마감 기록은 5번 SQL을 넣은 뒤 '시작하기'로 시작한 소설부터 들어가요. (지금 " + timed.length + "편)",
+    el("br"), "· 같은 닉네임은 같은 사람으로 세요. 가입이 없어서 다른 사람이 같은 닉네임을 쓰면 합쳐져요."));
+  $("main").replaceChildren(...out);
 }
 
 function voteBox(story){
