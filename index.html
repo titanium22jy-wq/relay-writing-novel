@@ -154,6 +154,39 @@
   .srow span{color:var(--sub)}
   .snote{font-size:12px;color:var(--sub);line-height:1.7;margin:6px 2px 10px}
 
+  /* 한 장씩 넘기는 책 (시안 A) */
+  .bookview{display:flex;flex-direction:column;align-items:center;padding-top:4px}
+  .bpage{position:relative;background:#fbf7ee;border-radius:3px 10px 10px 3px;box-shadow:inset 10px 0 12px -8px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.18);overflow:hidden;touch-action:pan-y;user-select:none}
+  .bpage.cover canvas{display:block;width:100%;height:100%}
+  .bpage .iwrap{position:absolute;inset:24px 24px 40px;display:flex;align-items:center;justify-content:center}
+  .bpage .iwrap canvas{max-width:100%;max-height:100%;box-shadow:0 2px 8px rgba(0,0,0,.12);background:#fff}
+  .tpage{box-sizing:border-box;font-family:var(--serif);color:#3b2f22;word-break:break-word}
+  .tpage p{margin:0 0 .8em;white-space:pre-wrap;text-indent:.6em}
+  .tpage p.cont{text-indent:0}
+  .bpage .tpage{position:absolute;inset:0}
+  .bpage .pn{position:absolute;bottom:10px;left:0;right:0;text-align:center;font:11px var(--sans);color:#a2865c}
+  .endp{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center;font-family:var(--serif);color:#3b2f22;font-size:14px}
+  .endp .fin{font-size:30px;font-weight:900;letter-spacing:6px;color:#8a7a62}
+  .endp h3{margin:0;font-size:19px}
+  .endp .who{margin-top:8px;font:13px/1.7 var(--sans);color:#6b5d48}.endp .who b{display:block;color:#3b2f22}
+  .bnav{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:460px;margin-top:14px;padding:0 6px}
+  .bnav b{font-size:13px}
+  .barw{width:52px;height:44px;border-radius:12px;border:0;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);font-size:24px;color:var(--ink)}
+  .barw:disabled{opacity:.3}
+  .bdots{display:flex;gap:5px;justify-content:center;margin-top:10px;flex-wrap:wrap;max-width:300px}
+  .bdots i{width:7px;height:7px;border-radius:50%;background:#cdd3e0}.bdots i.on{background:var(--accent)}
+  .btools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .gbtn.sm{font-size:12px;padding:7px 11px}
+  .heartbtn.light{background:#fff;border-color:#f3c2cf;color:var(--hot);padding:7px 11px;font-size:13px}
+  .heartbtn.light.on{background:var(--hot);color:#fff;border-color:var(--hot)}
+  .rrow{display:flex;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+  .rrow>span:first-child{width:52px;color:var(--sub)}
+  .rrow input{flex:1;padding:0;border:0}
+  .rrow .rv{width:48px;text-align:right;font-weight:700}
+  .bprev{background:#fbf7ee;border:1px solid #e6d9bf;border-radius:6px;font-family:var(--serif);color:#3b2f22;margin-top:4px;max-height:160px;overflow:hidden}
+  .bprev p{margin:0;text-indent:.6em}
+  .stag.lock{background:#2a2e3d;color:#fff}
+
   footer{text-align:center;padding:14px;font-size:12px;color:var(--faint)}
   footer button{border:0;background:none;color:var(--faint);text-decoration:underline;font-size:12px}
 
@@ -229,6 +262,9 @@ function friendly(msg){
   if (/완결된 소설만 추천/.test(msg)) return "완결된 소설만 추천할 수 있어요.";
   if (/표지를 그리는 시간이 아닙/.test(msg)) return "표지 그리는 시간이 끝났어요.";
   if (/그림 정보가 올바르지/.test(msg)) return "선이 너무 길어요. 조금 나눠서 그려 주세요.";
+  if (/비공개 소설/.test(msg)) return "비공개 소설이에요.";
+  if (/admin_list_stories|admin_tick_story|admin_get_pieces|admin_get_strokes|admin_all_pieces|admin_set_hidden|admin_set_book_style|book_style|hidden/.test(msg))
+    return "새 기능(비공개·책 설정)이 아직 준비되지 않았어요. 7번 SQL을 먼저 실행해 주세요.";
   if (/없는 그림 장/.test(msg)) return "없는 그림 장이에요.";
   if (/삽화는 \d+장까지/.test(msg)) return "삽화는 9장까지 넣을 수 있어요. (표지 포함 10장)";
   if (/add_page/.test(msg)) return "삽화 추가 기능이 아직 준비되지 않았어요. 6번 SQL을 먼저 실행해 주세요.";
@@ -272,28 +308,47 @@ function remoteApi(){
     try { return await rpc(fn, args); }
     catch(e){ if (/5번 SQL/.test(e.message) && ok) return rpc(oldFn, oldArgs); throw e; }
   };
+  // 관리자 모드면 비공개 소설까지 읽는 관리자 전용 함수 사용 (7번 SQL 전이면 보통 방법으로)
+  const apw = () => store.get("relay_admin", true);
+  let adminReads = true;
+  async function asAdmin(fn, args){
+    if (!adminReads || !apw()) return undefined;
+    try { return await rpc(fn, Object.assign({pw: apw()}, args)); }
+    catch(e){ if (/7번 SQL/.test(e.message)){ adminReads = false; return undefined; } throw e; }
+  }
   return {
     async listStories(){
+      const a = await asAdmin("admin_list_stories", {});
+      if (a !== undefined) return a.map(s => Object.assign(s, {count: Number(s.count) || 0}));
       try { syncClock(await rpc("tick_all")); } catch(e){}
       const rows = await req("stories?select=*,pieces(count)&order=id.desc");
       return rows.map(s => Object.assign(s, {count: (s.pieces && s.pieces[0] && s.pieces[0].count) || 0}));
     },
     async getStory(id){
+      const a = await asAdmin("admin_tick_story", {p_story:Number(id)});
+      if (a !== undefined){ if (a && a.now) syncClock(a.now); return a ? a.story : null; }
       try {
         const r = await rpc("tick_story", {p_story:Number(id)});
         if (r && r.now) syncClock(r.now);
         return r ? r.story : null;
       } catch(e){
+        if (/비공개 소설/.test(e.message)) return null;
         if (!/4번 SQL/.test(e.message)) throw e;
         const r = await req("stories?select=*&id=eq." + Number(id)); return r[0] || null;
       }
     },
-    getPieces(id, after){ return req("pieces?select=id,nickname,body,created_at&story_id=eq." + Number(id) + "&id=gt." + Number(after||0) + "&order=id.asc"); },
+    async getPieces(id, after){
+      const a = await asAdmin("admin_get_pieces", {p_story:Number(id), p_after:Number(after||0)});
+      if (a !== undefined) return a;
+      return req("pieces?select=id,nickname,body,created_at&story_id=eq." + Number(id) + "&id=gt." + Number(after||0) + "&order=id.asc");
+    },
     async addPiece(sid, nickname, body){
       const r = await req("pieces", {method:"POST", headers:{Prefer:"return=representation"}, body: JSON.stringify({story_id: Number(sid), nickname, body})});
       return r[0];
     },
     async getStrokes(id, after){
+      const a = await asAdmin("admin_get_strokes", {p_story:Number(id), p_after:Number(after||0)});
+      if (a !== undefined) return a;
       let all = [], last = Number(after||0);
       for (let i = 0; i < 20; i++){
         let r;
@@ -311,6 +366,8 @@ function remoteApi(){
       return newer("undo_stroke2", {p_story:Number(sid), p_author:author, p_page:page}, "undo_stroke", {p_story:Number(sid), p_author:author}, page === 0); },
     addPage(sid, from){ return rpc("add_page", {p_story:Number(sid), p_from:Number(from)}); },
     async getAllPieces(){
+      const a = await asAdmin("admin_all_pieces", {});
+      if (a !== undefined) return a;
       let all = [], last = 0;
       for (let i = 0; i < 200; i++){
         const r = await req("pieces?select=id,story_id,nickname,body&id=gt." + last + "&order=id.asc&limit=1000");
@@ -331,6 +388,8 @@ function remoteApi(){
     updateTitle(pw, sid, title){ return rpc("admin_update_title", {pw, p_story:Number(sid), p_title:title}); },
     deletePiece(pw, pid){ return rpc("admin_delete_piece", {pw, p_piece:Number(pid)}); },
     deleteStory(pw, sid){ return rpc("admin_delete_story", {pw, p_story:Number(sid)}); },
+    setHidden(pw, sid, h){ return rpc("admin_set_hidden", {pw, p_story:Number(sid), p_hidden:!!h}); },
+    setBookStyle(pw, sid, st){ return rpc("admin_set_book_style", {pw, p_story:Number(sid), p:st}); },
     toggleVote(sid, voter){ return rpc("toggle_vote", {p_story:Number(sid), p_voter:voter}); },
     async myVotes(voter){
       const r = await rpc("my_votes", {p_voter:voter}) || [];
@@ -342,11 +401,13 @@ function remoteApi(){
 /* ---------- 체험 모드 저장소 (이 기기에만) ---------- */
 function demoApi(){
   const K = "relay_demo_v3", PW = "demo";
+  const isAdm = () => store.get("relay_admin", true) === PW;
   const iso = t => new Date(t).toISOString();
   function norm(s){
     return Object.assign({write_minutes:7, draw_minutes:3, write_until:null, draw_until:null,
       cover_title:Object.assign({}, DEFAULT_TITLE), cover_rev:0, painter_count:0, vote_count:0, done_at:null,
-      page_count:1, page_painters:{}, started_at:null, write_ended_at:null}, s);
+      page_count:1, page_painters:{}, started_at:null, write_ended_at:null,
+      hidden:false, book_style:{size:17, line:1.9, margin:28}}, s);
   }
   function seedStrokes(sid, d){
     const add = (data, who, page) => d.strokes.push({id: ++d.seq, story_id: sid, author: who, data, deleted:false, page: page || 0});
@@ -404,21 +465,28 @@ function demoApi(){
     const m = {}; d.strokes.filter(x => x.story_id === s.id && !x.deleted).forEach(x => { (m[x.page||0] = m[x.page||0] || new Set()).add(x.author); });
     s.page_painters = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.size])); s.painter_count = painters(d, s.id);
   }
-  function mustDraw(d, sid){ const s = get(d, sid); if (!s || s.status !== "draw"){ save(d); throw new Error(friendly("표지를 그리는 시간이 아닙")); } return s; }
+  function mustDraw(d, sid){ const s = get(d, sid); if (s && s.hidden){ save(d); throw new Error(friendly("비공개 소설")); } if (!s || s.status !== "draw"){ save(d); throw new Error(friendly("표지를 그리는 시간이 아닙")); } return s; }
   return {
     async listStories(){ const d = load(); d.stories.forEach(s => get(d, s.id)); save(d);
-      return wait(d.stories.slice().sort((a,b)=>b.id-a.id).map(s => Object.assign({}, s, {count: d.pieces.filter(p=>p.story_id===s.id).length}))); },
-    async getStory(id){ const d = load(); const s = get(d, id); save(d); return wait(s || null); },
-    async getPieces(id, after){ return wait(load().pieces.filter(p => p.story_id === Number(id) && p.id > (after||0)).sort((a,b)=>a.id-b.id)); },
+      return wait(d.stories.filter(s => isAdm() || !s.hidden).sort((a,b)=>b.id-a.id).map(s => Object.assign({}, s, {count: d.pieces.filter(p=>p.story_id===s.id).length}))); },
+    async getStory(id){ const d = load(); const s = get(d, id); save(d); return wait(s && (isAdm() || !s.hidden) ? s : null); },
+    async getPieces(id, after){ const d = load(); const s = d.stories.find(x => x.id === Number(id)); if (s && s.hidden && !isAdm()) return wait([]);
+      return wait(d.pieces.filter(p => p.story_id === Number(id) && p.id > (after||0)).sort((a,b)=>a.id-b.id)); },
     async addPiece(sid, nickname, body){
       const d = load(); const s = get(d, sid);
-      if (!s || s.status !== "open" || (s.write_until && Date.now() > Date.parse(s.write_until) + GRACE_MS)){ save(d); throw new Error(friendly("row-level security")); }
+      if (!s || s.hidden || s.status !== "open" || (s.write_until && Date.now() > Date.parse(s.write_until) + GRACE_MS)){ save(d); throw new Error(friendly("row-level security")); }
       if (!nickname.trim() || nickname.trim().length > NICK_MAX || !body.trim() || body.trim().length > MAX) throw new Error(friendly("check constraint"));
       const p = {id: ++d.seq, story_id: s.id, nickname: nickname.trim(), body: body.trim(), created_at: iso(Date.now())};
       d.pieces.push(p); save(d); return wait(p);
     },
-    async getStrokes(id, after){ return wait(load().strokes.filter(x => x.story_id === Number(id) && !x.deleted && x.id > (after||0)).map(x => ({id:x.id, data:x.data, page:x.page||0}))); },
+    async getStrokes(id, after){ const d0 = load(); const s0 = d0.stories.find(x => x.id === Number(id)); if (s0 && s0.hidden && !isAdm()) return wait([]);
+      return wait(d0.strokes.filter(x => x.story_id === Number(id) && !x.deleted && x.id > (after||0)).map(x => ({id:x.id, data:x.data, page:x.page||0}))); },
     async getAllPieces(){ return wait(load().pieces.slice().sort((a,b)=>a.id-b.id)); },
+    async setHidden(pw, sid, h){ guard(pw); const d = load(); const s = get(d, sid); if (s) s.hidden = !!h; save(d); return wait(null); },
+    async setBookStyle(pw, sid, st){ guard(pw); const d = load(); const s = get(d, sid);
+      const c = (v, a, b, def) => typeof v === "number" && isFinite(v) ? Math.min(b, Math.max(a, v)) : def;
+      const v = {size: Math.round(c(st.size, 12, 30, 17)), line: Math.round(c(st.line, 1.2, 2.8, 1.9) * 100) / 100, margin: Math.round(c(st.margin, 8, 64, 28))};
+      if (s) s.book_style = v; save(d); return wait(v); },
     async addPage(sid, from){
       const d = load(); const s = mustDraw(d, sid);
       if (s.page_count === Number(from)){
@@ -482,6 +550,7 @@ function demoApi(){
     async toggleVote(sid, voter){
       const d = load(); const s = get(d, sid);
       if (!s) throw new Error("없는 소설이에요.");
+      if (s.hidden){ save(d); throw new Error(friendly("비공개 소설")); }
       if (s.status !== "done"){ save(d); throw new Error(friendly("완결된 소설만 추천")); }
       const i = d.votes.findIndex(v => v.story_id === s.id && v.voter === voter);
       if (i >= 0) d.votes.splice(i, 1); else d.votes.push({story_id: s.id, voter});
@@ -682,22 +751,28 @@ async function newStory(){
     const b = el("textarea", {maxlength:MAX, placeholder:"첫 문장 (비워 두면 첫 문장도 방문자가 씁니다)"});
     const wm = numField("이어 쓰는 시간(분)", store.get("relay_wmin") || CFG.WRITE_MINUTES, 1, 180, "시작 버튼을 누른 뒤부터");
     const dm = numField("그림 그리는 시간(분)", store.get("relay_dmin") || CFG.DRAW_MINUTES, 1, 60, "글 마감 뒤 바로 이어서");
+    let lastStyle = null; try { lastStyle = JSON.parse(store.get("relay_bookstyle") || "null"); } catch(e){}
+    const bs = bookStyleFields(lastStyle);
     return el("div", {class:"dlg"}, el("h3", null, "새 소설 만들기"),
       el("label", null, "제목"), t, el("label", null, "닉네임"), n, el("label", null, "첫 문장"), b,
-      el("div", {class:"two"}, wm.box, dm.box),
+      el("div", {class:"two"}, wm.box, dm.box), bs.box,
       el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
         el("button", {class:"pbtn", onclick: () => {
           if (!t.value.trim()) return toast("제목을 적어 주세요.");
           if (b.value.trim() && !n.value.trim()) return toast("첫 문장을 쓴 사람의 닉네임을 적어 주세요.");
           close({title:t.value, nick:n.value, body:b.value,
                  wm: clampInt(wm.inp.value, 1, 180, CFG.WRITE_MINUTES), dm: clampInt(dm.inp.value, 1, 60, CFG.DRAW_MINUTES),
-                 pages: 1});
+                 pages: 1, style: bs.get()});
         }}, "만들기")));
   });
   if (!v) return;
   store.set("relay_wmin", String(v.wm)); store.set("relay_dmin", String(v.dm)); 
   let id;
-  if (await admin.run(async pw => { id = await api.createStory(pw, v.title, v.nick, v.body, v.wm, v.dm, v.pages); })){
+  store.set("relay_bookstyle", JSON.stringify(v.style));
+  if (await admin.run(async pw => {
+      id = await api.createStory(pw, v.title, v.nick, v.body, v.wm, v.dm, v.pages);
+      try { await api.setBookStyle(pw, id, v.style); } catch(e){ if (!/7번 SQL/.test(e.message)) throw e; toast(e.message); }
+    })){
     toast("만들었어요. 사람들이 모이면 '시작하기'를 눌러 주세요.");
     location.hash = "#/s/" + id;
   }
@@ -752,6 +827,8 @@ function adminBar(story, pieceCount){
     S === "done" ? el("button", {class:"abtn", onclick: set("open", "다시 열었어요.", ["다시 열까요?", story.write_minutes + "분 타이머가 새로 시작돼요. 표지 그림은 그대로 남아요.", "다시 열기"])}, "다시 열기") : null,
     S !== "done" ? el("button", {class:"abtn", onclick: () => editOptions(story)}, "⚙ 설정") : null,
     el("button", {class:"abtn", onclick: () => editTitle(story)}, "제목 고치기"),
+    el("button", {class:"abtn", onclick: () => editBookStyle(story)}, "📖 책 설정"),
+    hideButton(story, "abtn"),
     el("button", {class:"abtn red", onclick: async () => {
       if (!(await confirmBox("소설 전체를 지울까요?", "“" + story.title + "”와 문단 " + pieceCount + "개, 표지 그림이 모두 지워지고 되살릴 수 없어요.", "모두 지우기"))) return;
       if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/"; }
@@ -788,6 +865,7 @@ async function render(){
     else await renderList(parts[0] === "done" ? "done" : "open", my);
   } catch(e){
     if (my !== renderSeq) return;
+    if (/관리자 암호/.test(e.message) && admin.on){ store.del("relay_admin", true); toast("관리자 암호가 바뀌었어요. 다시 들어가 주세요."); return render(); }
     $("main").replaceChildren(el("div", {class:"empty"}, e.message, el("br"), el("br"),
       el("button", {class:"gbtn", onclick: render}, "다시 시도")));
   }
@@ -795,6 +873,11 @@ async function render(){
 const stale = my => my !== renderSeq;
 
 function storyTag(s){
+  const lock = s.hidden ? el("span", {class:"stag lock"}, "🔒 비공개") : null;
+  const t = storyTag1(s);
+  return lock ? [lock, t] : t;
+}
+function storyTag1(s){
   if (s.status === "wait") return el("span", {class:"stag"}, "⏳ 시작 전");
   if (s.status === "open") return el("span", {class:"stag open", "data-until": s.write_until || ""}, s.write_until ? "⏱ " + fmtLeft(Date.parse(s.write_until) - nowMs()) : "✍ 이어 쓰는 중");
   if (s.status === "draw") return el("span", {class:"stag draw", "data-until": s.draw_until || ""}, "🎨 그림 그리는 중 " + (s.draw_until ? fmtLeft(Date.parse(s.draw_until) - nowMs()) : ""));
@@ -880,14 +963,14 @@ function pieceView(p, idx){
 async function renderStory(id, my){
   const story = await api.getStory(id);
   if (stale(my)) return;
-  if (!story){ $("main").replaceChildren(el("div", {class:"empty"}, "없는 소설이에요. 지워졌을 수 있어요.")); setHeader({title:CFG.SITE_TITLE, back:"#/"}); return; }
+  if (!story){ $("main").replaceChildren(el("div", {class:"empty"}, "없거나 비공개인 소설이에요.")); setHeader({title:CFG.SITE_TITLE, back:"#/"}); return; }
   if (story.status === "draw") return renderDraw(story, my);
 
   let pieces = await api.getPieces(id, 0);
   if (stale(my)) return;
   const people = () => new Set(pieces.map(p => p.nickname)).size;
   const metaText = () => ({wait:"시작 전 · ", done:"완결 · "}[story.status] || "") + people() + "명 참여 · " + pieces.length + "개 문단";
-  setHeader({title: story.title, back: story.status === "done" ? "#/done" : "#/", meta: metaText()});
+  setHeader({title: (story.hidden ? "🔒 " : "") + story.title, back: story.status === "done" ? "#/done" : "#/", meta: metaText()});
 
   let banner = null;
   if (story.status === "wait" || (story.status === "open" && story.write_until)){
@@ -1158,59 +1241,196 @@ async function renderDraw(story, my){
   every(500, () => { if (!ended && nowMs() > Date.parse(story.draw_until) + 400) { wrapBox.classList.add("ended"); } });
 }
 
-/* ---------- 완성본 읽기 (책 표지 + 본문 사이 삽화) ---------- */
+/* ---------- 완성본: 한 장씩 넘기는 책 (시안 A) ---------- */
+const DEFAULT_BOOK = {size:17, line:1.9, margin:28};
+const bookStyleOf = s => Object.assign({}, DEFAULT_BOOK, (s && s.book_style) || {});
+
+/* 글을 책 한 장 크기에 맞게 나누기 */
+function paginateText(paras, style, W, H){
+  const PN = 26;  // 아래 쪽번호 자리
+  const box = el("div", {class:"tpage", style:"position:absolute;left:-9999px;top:0;visibility:hidden;width:" + W + "px;height:" + H + "px;padding:" + style.margin + "px;font-size:" + style.size + "px;line-height:" + style.line});
+  const inner = el("div", {class:"tin"});
+  box.append(inner); document.body.append(box);
+  const limit = H - style.margin * 2 - PN;
+  const fits = () => inner.scrollHeight <= limit;
+  const pages = []; let cur = [];
+  const flush = () => { if (cur.length){ pages.push(cur); cur = []; } inner.replaceChildren(); };
+  for (const para of paras){
+    let text = para, cont = false, guard = 0;
+    while (text && guard++ < 400){
+      const p = el("p", cont ? {class:"cont"} : null, text);
+      inner.append(p);
+      if (fits()){ cur.push({text, cont}); break; }
+      // 다 안 들어가면 들어가는 만큼만
+      let lo = 0, hi = text.length;
+      while (lo < hi){ const mid = Math.ceil((lo + hi) / 2); p.textContent = text.slice(0, mid); if (fits()) lo = mid; else hi = mid - 1; }
+      p.remove();
+      let n = lo;
+      if (n > 0 && n < text.length){ const sp = text.lastIndexOf(" ", n); if (sp > n - 16 && sp > 0) n = sp; }
+      if (n <= 0){
+        if (cur.length){ flush(); continue; }      // 새 장에서 다시
+        n = Math.max(1, Math.min(text.length, 20));  // 너무 작은 장이면 억지로라도
+      }
+      cur.push({text: text.slice(0, n), cont}); flush();
+      text = text.slice(n).replace(/^\s+/, ""); cont = true;
+    }
+  }
+  flush(); box.remove();
+  return pages;
+}
+
 async function renderBook(id, my){
   const story = await api.getStory(id);
   if (stale(my)) return;
-  if (!story){ setHeader({title:CFG.SITE_TITLE, back:"#/done"}); $("main").replaceChildren(el("div", {class:"empty"}, "없는 소설이에요.")); return; }
+  if (!story){ setHeader({title:CFG.SITE_TITLE, back:"#/done"}); $("main").replaceChildren(el("div", {class:"empty"}, "없거나 비공개인 소설이에요.")); return; }
   const [pieces, strokes] = await Promise.all([api.getPieces(id, 0), allStrokes(story)]);
   if (stale(my)) return;
+  const style = bookStyleOf(story);
   const byPage = Array.from({length: MAX_PAGES}, () => []);
   strokes.forEach(s => byPage[Math.min(MAX_PAGES - 1, Math.max(0, s.page || 0))].push(s));
   const illus = byPage.map((_, i) => i).filter(i => i > 0 && byPage[i].length);
   const names = [...new Set(pieces.map(p => p.nickname))];
-  setHeader({title: "완성본", back: "#/done"});
-  const cover = el("canvas", {"aria-label": story.title + " 표지"});
+  setHeader({title: "완성본" + (story.hidden ? " 🔒" : ""), back: "#/done", meta: story.title});
   const text = story.title + "\n\n" + pieces.map(p => p.body).join("\n\n") + "\n\n함께 쓴 사람: " + names.join(", ");
 
-  // 삽화를 본문 사이에 고르게 넣기
-  const P = pieces.length, K = illus.length;
-  const after = illus.map((pg, j) => ({pg, no: j + 1, at: P ? Math.max(1, Math.round((j + 1) * P / (K + 1))) : 0}));
-  const figs = [];
-  const figure = a => { const c = el("canvas", {"aria-label": "삽화 " + a.no}); figs.push([c, a.pg]); return el("figure", {class:"illus"}, c, el("figcaption", null, "삽화 " + a.no)); };
-  const body = [];
-  after.filter(a => a.at === 0).forEach(a => body.push(figure(a)));
-  pieces.forEach((p, i) => {
-    body.push(el("p", null, p.body));
-    after.filter(a => a.at === i + 1).forEach(a => body.push(figure(a)));
-  });
+  // 글을 삽화 수만큼 나눠 "그림 → 글 → 그림 → 글"
+  const K = illus.length, P = pieces.length;
+  const chunks = [];
+  if (!K) chunks.push(pieces.map(p => p.body));
+  else for (let j = 0; j < K; j++) chunks.push(pieces.slice(Math.round(j * P / K), Math.round((j + 1) * P / K)).map(p => p.body));
 
-  const bookText = el("div", {class:"book", id:"bookText"},
-    el("h2", null, story.title),
-    el("div", {class:"bm"}, (story.status === "done" ? "완결 " + fmtDate(story.done_at) : "진행 중") + " · " + pieces.length + "개 문단" + (K ? " · 삽화 " + K + "장" : "")),
-    ...body,
-    el("div", {class:"credit"}, "함께 쓴 사람 · " + (names.join(", ") || "없음")));
+  const frame = el("div", {class:"bpage"});
+  const label = el("b");
+  const prev = el("button", {class:"barw", "aria-label":"앞 장"}, "‹");
+  const next = el("button", {class:"barw", "aria-label":"다음 장"}, "›");
+  const dots = el("div", {class:"bdots"});
+  let pages = [], at = 0, W = 300, H = 400;
+
+  function layout(){
+    const availH = Math.max(320, window.innerHeight - 250);
+    W = Math.min(window.innerWidth - 40, 440);
+    H = Math.round(W * 4 / 3);
+    if (H > availH){ H = availH; W = Math.round(H * 3 / 4); }
+    frame.style.width = W + "px"; frame.style.height = H + "px";
+    const keep = pages[at] && pages[at].key;
+    pages = [{type:"cover", key:"cover"}];
+    let textNo = 0;
+    chunks.forEach((c, j) => {
+      if (K) pages.push({type:"illus", pg: illus[j], no: j + 1, key:"i" + j});
+      paginateText(c, style, W, H).forEach((pp, k) => pages.push({type:"text", paras: pp, no: ++textNo, key:"t" + j + "-" + k}));
+    });
+    pages.push({type:"end", key:"end"});
+    const back = keep ? pages.findIndex(p => p.key === keep) : -1;
+    at = back >= 0 ? back : Math.min(at, pages.length - 1);
+    show();
+  }
+  function pageName(p){
+    return p.type === "cover" ? "표지" : p.type === "illus" ? "삽화 " + p.no : p.type === "end" ? "끝" : "";
+  }
+  function show(){
+    const p = pages[at];
+    frame.replaceChildren(); frame.className = "bpage " + p.type;
+    if (p.type === "cover"){
+      const c = el("canvas", {"aria-label": story.title + " 표지"}); frame.append(c);
+      paintCover(c, story, byPage[0], W);
+    } else if (p.type === "illus"){
+      const c = el("canvas", {"aria-label": "삽화 " + p.no}); frame.append(el("div", {class:"iwrap"}, c), el("div", {class:"pn"}, "삽화 " + p.no));
+      paintPage(c, byPage[p.pg], Math.round(W - 48));
+    } else if (p.type === "text"){
+      frame.append(el("div", {class:"tpage", style:"padding:" + style.margin + "px;font-size:" + style.size + "px;line-height:" + style.line},
+        el("div", {class:"tin"}, p.paras.map(x => el("p", x.cont ? {class:"cont"} : null, x.text)))),
+        el("div", {class:"pn"}, String(p.no)));
+    } else {
+      frame.append(el("div", {class:"endp"},
+        el("div", {class:"fin"}, "끝"),
+        el("h3", null, story.title),
+        el("div", null, (story.status === "done" ? fmtDate(story.done_at) + " 완결 · " : "") + pieces.length + "개 문단" + (K ? " · 삽화 " + K + "장" : "")),
+        el("div", {class:"who"}, el("b", null, "함께 쓴 사람"), el("div", null, names.join(", ") || "없음")),
+        el("div", {class:"who"}, el("b", null, "함께 그린 사람"), el("div", null, (story.painter_count || 0) + "명"))));
+    }
+    label.textContent = (pageName(p) ? pageName(p) + " · " : "") + (at + 1) + " / " + pages.length;
+    prev.disabled = at === 0; next.disabled = at === pages.length - 1;
+    if (pages.length <= 24){
+      dots.hidden = false;
+      dots.replaceChildren(...pages.map((_, i) => el("i", {class: i === at ? "on" : ""})));
+    } else dots.hidden = true;
+  }
+  const go = d => { const n = Math.max(0, Math.min(pages.length - 1, at + d)); if (n !== at){ at = n; show(); } };
+  prev.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => go(1));
+  // 좌우로 밀기
+  let sx = null, sy = null;
+  frame.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+  frame.addEventListener("pointerup", e => {
+    if (sx == null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+  });
+  const onKey = e => { if (document.querySelector(".dim")) return; if (e.key === "ArrowRight") go(1); if (e.key === "ArrowLeft") go(-1); };
+  document.addEventListener("keydown", onKey);
+  let rt = null;
+  const onResize = () => { clearTimeout(rt); rt = setTimeout(() => { if (!stale(my)) layout(); }, 200); };
+  window.addEventListener("resize", onResize);
+  window.__drawCleanup = () => { document.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); };
+
   $("main").replaceChildren(
-    el("div", {class:"shelf"}, cover,
-      el("div", {class:"sm"}, "글 " + names.length + "명 · 그림 " + (story.painter_count || 0) + "명" + (story.status === "done" ? " · " + fmtDate(story.done_at) + " 완결" : "")),
-      el("div", {class:"row"},
-        story.status === "done" ? voteBox(story) : null,
-        el("button", {class:"openbtn", onclick: () => bookText.scrollIntoView({behavior:"smooth"})}, "책 펼치기"))),
-    bookText,
-    el("div", {class:"row"},
-      el("button", {class:"gbtn", onclick: async () => {
-        try { await navigator.clipboard.writeText(text); toast("전체 글을 복사했어요."); }
-        catch(e){ toast("복사가 막혀 있어요. 글을 길게 눌러 직접 복사해 주세요."); }
-      }}, "전체 글 복사"),
-      el("button", {class:"gbtn", onclick: () => location.hash = "#/s/" + story.id}, admin.on ? "문단 고치기" : "누가 썼는지 보기"),
-      admin.on ? el("button", {class:"gbtn", onclick: () => editTitle(story)}, "제목 고치기") : null,
-      admin.on ? el("button", {class:"gbtn", style:"color:var(--danger);border-color:#f0c9c9", onclick: async () => {
-        if (!(await confirmBox("이 소설을 지울까요?", "“" + story.title + "”의 문단 " + pieces.length + "개, 그림, 추천이 모두 지워지고 되살릴 수 없어요.\n남기고 싶으면 먼저 '전체 글 복사'를 해 두세요.", "지우기"))) return;
-        if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/done"; }
-      }}, "소설 지우기") : null));
-  paintCover(cover, story, byPage[0], Math.min(280, window.innerWidth * .76));
-  const fw = Math.min(340, window.innerWidth - 90);
-  figs.forEach(([c, pg]) => paintPage(c, byPage[pg], fw));
+    el("div", {class:"bookview"}, frame,
+      el("div", {class:"bnav"}, prev, label, next), dots,
+      el("div", {class:"btools"},
+        story.status === "done" ? voteBox(story, true) : null,
+        el("button", {class:"gbtn sm", onclick: async () => {
+          try { await navigator.clipboard.writeText(text); toast("전체 글을 복사했어요."); }
+          catch(e){ toast("복사가 막혀 있어요."); }
+        }}, "전체 글 복사"),
+        el("button", {class:"gbtn sm", onclick: () => location.hash = "#/s/" + story.id}, admin.on ? "문단 고치기" : "누가 썼는지")),
+      admin.on ? el("div", {class:"btools"},
+        el("button", {class:"gbtn sm", onclick: () => editBookStyle(story)}, "📖 책 설정"),
+        el("button", {class:"gbtn sm", onclick: () => editTitle(story)}, "제목 고치기"),
+        hideButton(story, "gbtn sm"),
+        el("button", {class:"gbtn sm", style:"color:var(--danger);border-color:#f0c9c9", onclick: async () => {
+          if (!(await confirmBox("이 소설을 지울까요?", "“" + story.title + "”의 문단 " + pieces.length + "개, 그림, 추천이 모두 지워지고 되살릴 수 없어요.\n남기고 싶으면 먼저 '전체 글 복사'를 해 두세요.", "지우기"))) return;
+          if (await admin.run(pw => api.deleteStory(pw, story.id))) { toast("지웠어요."); location.hash = "#/done"; }
+        }}, "소설 지우기")) : null));
+  layout();
+}
+
+/* 비공개 켜고 끄기 버튼 */
+function hideButton(story, cls){
+  return el("button", {class: cls, onclick: async () => {
+    const to = !story.hidden;
+    if (to && !(await confirmBox("비공개로 돌릴까요?", "방문자 목록에서 사라지고, 글과 그림도 방문자에게 보이지 않아요. 관리자는 계속 볼 수 있고 언제든 다시 공개할 수 있어요.\n비공개인 동안에는 아무도 이어 쓰거나 그릴 수 없어요.", "비공개로"))) return;
+    if (await admin.run(pw => api.setHidden(pw, story.id, to))) { toast(to ? "비공개로 바꿨어요. 관리자만 볼 수 있어요." : "다시 공개했어요."); render(); }
+  }}, story.hidden ? "🔓 공개하기" : "🔒 비공개로");
+}
+
+/* 책 글씨·줄 간격·여백 고르기 (미리보기) */
+function bookStyleFields(initial){
+  const st = Object.assign({}, DEFAULT_BOOK, initial || {});
+  const prev = el("div", {class:"bprev"}, el("p", null, "골목 끝 우체통은 비가 오는 날에만 입을 열었다. 그날도 하은은 우산 없이 그 앞에 서 있었다."));
+  const val = {};
+  const row = (key, label, min, max, step, unit) => {
+    const out = el("span", {class:"rv"});
+    const r = el("input", {type:"range", min, max, step, value: st[key], "aria-label": label});
+    const upd = () => { st[key] = Number(r.value); out.textContent = (key === "line" ? Number(r.value).toFixed(1) : r.value) + unit; paint(); };
+    r.addEventListener("input", upd); val[key] = upd;
+    return el("div", {class:"rrow"}, el("span", null, label), r, out);
+  };
+  function paint(){ prev.style.fontSize = st.size + "px"; prev.style.lineHeight = st.line; prev.style.padding = Math.round(st.margin / 2) + "px"; }
+  const box = el("div", null,
+    el("label", null, "책 모양 (이 소설을 읽는 모두에게 똑같이)"),
+    row("size", "글씨", 12, 30, 1, "px"), row("line", "줄 간격", 1.2, 2.8, 0.1, "배"), row("margin", "여백", 8, 64, 2, "px"),
+    el("div", {class:"hint"}, "미리보기 (여백은 실제의 절반 크기로 보여요)"), prev);
+  Object.values(val).forEach(f => f());
+  return {box, get: () => ({size: st.size, line: Math.round(st.line * 10) / 10, margin: st.margin})};
+}
+async function editBookStyle(story){
+  const v = await dialog(close => {
+    const f = bookStyleFields(bookStyleOf(story));
+    return el("div", {class:"dlg"}, el("h3", null, "📖 책 설정"), f.box,
+      el("div", {class:"btns"}, el("button", {class:"gbtn", onclick: () => close(null)}, "취소"),
+        el("button", {class:"pbtn", onclick: () => close(f.get())}, "저장")));
+  });
+  if (v && await admin.run(pw => api.setBookStyle(pw, story.id, v))) { toast("책 모양을 바꿨어요."); render(); }
 }
 
 /* ---------- 관리자 통계 (시안 A: 기록 카드) ---------- */
@@ -1347,9 +1567,9 @@ async function renderStats(my){
   $("main").replaceChildren(...out);
 }
 
-function voteBox(story){
+function voteBox(story, light){
   let voted = false, count = story.vote_count || 0, busy = true;
-  const btn = el("button", {class:"heartbtn", disabled:true});
+  const btn = el("button", {class:"heartbtn" + (light ? " light" : ""), disabled:true});
   const draw = () => {
     btn.classList.toggle("on", voted);
     btn.textContent = (voted ? "♥ " : "♡ ") + count;
